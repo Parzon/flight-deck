@@ -44,7 +44,7 @@ def run_sampler(
     The time between two starts is the interval, whatever a sample takes: a sample of 2 s is followed by a wait of
     8 s. When a sample takes longer than the interval, the next one starts immediately; the ones that were missed
     are not made up for. Waiting ends as soon as `stop` is set. If `stop` is set at the beginning, `sample` is not
-    called.
+    called. `stopwatch` is read when a sample starts and when it has ended, and at no other time.
 
     A sqlite3.Error or OSError (the disk is full, the file is locked) is logged and the loop goes on: the panel works
     without graphs. Any other exception is a mistake in the program and is passed on.

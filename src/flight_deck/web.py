@@ -118,7 +118,7 @@ def panel_file(folder: Path, path: str) -> Answer:
 
     404, with a JSON error, for everything that is not a regular file inside `folder` once ".." and symbolic links have
     been followed, for any path with a part that starts with a dot, and for a path that cannot be a file name at all
-    (a zero byte). A 404 looks the same whether or not something exists outside `folder`.
+    (a zero byte, a name that is longer than the disk allows). A 404 looks the same whether or not something exists outside `folder`.
 
     The type comes from CONTENT_TYPES. Fonts (".woff2") have "Cache-Control: max-age=31536000, immutable", all other
     files "Cache-Control: no-cache", so that a new version of the panel is seen at the next reload.
