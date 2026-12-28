@@ -16,7 +16,13 @@ from flight_deck.outside import CommandResult
 from flight_deck.reading import SourceError
 
 SECTIONS = ["host", "gpu", "model", "claude", "queues", "services", "news", "projects", "ideas", "alerts"]
-SERVICE = "Id=llm.service\nLoadState=loaded\nActiveState=active\nSubState=running\nStateChangeTimestamp=@1798481882\n"
+SERVICE = """Result=success
+Id=llm.service
+LoadState=loaded
+ActiveState=active
+SubState=running
+StateChangeTimestamp=@1798481882
+"""
 
 
 def run(arguments, timeout_seconds):

@@ -71,10 +71,10 @@ def test_the_state_of_every_switch_in_order():
 
 
 def test_a_unit_that_is_not_installed_or_keeps_crashing():
-    absent = "Id=llm.service\nLoadState=not-found\nActiveState=inactive\nSubState=dead\n"
-    crashing = (
-        "Id=llm.service\nLoadState=loaded\nActiveState=activating\nSubState=auto-restart\nResult=exit-code\n"
+    absent = (
+        MODEL_ON.replace("loaded", "not-found").replace("=active", "=inactive").replace("running", "dead")
     )
+    crashing = MODEL_ON.replace("=active", "=activating").replace("running", "auto-restart")
     [service] = read_services([MODEL], Systemd({"llm.service": absent}))
     assert (service.state, service.note) == ("off", "not installed")
     [service] = read_services([MODEL], Systemd({"llm.service": crashing}))

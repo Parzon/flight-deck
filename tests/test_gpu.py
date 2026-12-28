@@ -71,7 +71,7 @@ def test_everything_together(tmp_path):
 def test_a_failed_command_gives_its_first_line(tmp_path):
     text = "\nNVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver.\nMore.\n"
     with pytest.raises(SourceError) as caught:
-        read_gpu(answers(card=text, code=9), tmp_path / "gpu-mode")
+        read_gpu(answers(card=text, holders=text, code=9), tmp_path / "gpu-mode")
     assert str(caught.value) == (
         "nvidia-smi failed: NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver."
     )
