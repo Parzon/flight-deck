@@ -3,6 +3,7 @@
 llama.cpp counts finished work only: `tokens_predicted_total` stands still while a reply is written, often for
 many minutes, and jumps when it ends. The replies in progress are in /slots, where `n_decoded` grows with every
 token. So speed comes from the slots, and today's total is the counter plus the replies in progress.
+`prompt_tokens_total` moves once per request, when the prompt has been read and the reply begins.
 
 The counters start at zero again when the server restarts. `add_finished` keeps today's total across that.
 """
