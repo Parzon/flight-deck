@@ -119,11 +119,11 @@ export class PrimaryDisplay {
   }
 
   setGpu(gpu) {
-    setFlag(this.horizonFlag, !gpu);
+    const known = gpu !== null && gpu.utilization_percent !== null;
+    setFlag(this.horizonFlag, !known);
+    this.load.textContent = known ? `${gpu.utilization_percent.toFixed(0)}%` : "";
+    if (known) this.horizon.style.transform = `translate(0px, ${150 + clamp(gpu.utilization_percent, 0, 100) * LOAD_PIXELS}px)`;
     if (!gpu) { this.memory.set(null); return; }
-    const load = clamp(gpu.utilization_percent, 0, 100);
-    this.horizon.style.transform = `translate(0px, ${150 + load * LOAD_PIXELS}px)`;
-    this.load.textContent = `${load.toFixed(0)}%`;
     const share = gpu.memory_used_mib / gpu.memory_total_mib;
     this.memory.set(gpu.memory_used_mib / 1024, share > 0.95 ? "var(--red)" : share > 0.875 ? "var(--amber)" : "var(--green)");
   }

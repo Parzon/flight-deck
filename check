@@ -5,6 +5,7 @@
 #                                      ./check fix    apply the automatic fixes
 set -eu
 cd "$(dirname "$0")"
+export PYTHONPATH="src${PYTHONPATH:+:$PYTHONPATH}"      # for tests that start the program as a process
 run() { if command -v "$1" >/dev/null 2>&1; then "$@"; else uv run --quiet --group dev "$@"; fi; }
 
 lint() {

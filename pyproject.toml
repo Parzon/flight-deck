@@ -46,6 +46,6 @@ ignore = ["E501"]
 max-complexity = 12
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S", "PLR"]
+"tests/*" = ["S", "PLR", "C90", "N806", "E741", "ERA", "BLE", "SIM"]
 "src/*/__main__.py" = ["T20"]
 "src/*/cli.py" = ["T20"]

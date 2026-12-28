@@ -26,9 +26,9 @@ export function planPage(state) {
   if (!queues.length) return [heading("Queues"), el("p", "empty", "No queues. Ask Claude Code to plan one with /plan-local.")];
   const open = queues.filter((q) => q.done < q.total).length;
   return [heading("Queues", `${open} open of ${queues.length}`), ...queues.map((q) => {
-    const phase = q.running ? "active" : q.done === q.total ? "done" : q.stopped || q.blocked.length ? "stopped" : "ahead";
+    const phase = q.running ? "active" : q.total && q.done === q.total ? "done" : q.stopped || q.blocked.length ? "stopped" : "ahead";
     const detail = q.running ? `${q.running.task}, attempt ${q.running.attempt}, ${ago(q.running.since)}: ${q.running.title}`
-      : q.blocked.length ? `Needs you: ${q.blocked.join(", ")}` : q.stopped && q.done < q.total ? "Stopped" : "";
+      : q.problem ? q.problem : q.blocked.length ? `Needs you: ${q.blocked.join(", ")}` : q.stopped && q.done < q.total ? "Stopped" : "";
     return el("div", `leg ${phase}`, el("span", "fix"), el("span", "name", q.name), el("span", "count", `${q.done}/${q.total}`), detail ? el("span", "sub", detail) : null);
   })];
 }
