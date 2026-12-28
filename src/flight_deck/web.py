@@ -136,8 +136,8 @@ def make_server(deck: Deck, port: int) -> ThreadingHTTPServer:
 
     Header names are lower-cased and repeated headers joined with ", " before `answer` sees them. All methods reach
     `answer`, PUT and DELETE too. What Python's server refuses by itself, such as a request line it cannot read, is
-    also answered in JSON with SECURITY_HEADERS. A client that sends nothing for SOCKET_TIMEOUT_SECONDS is dropped, and
-    one that goes away early leaves no traceback. Requests are logged at the level DEBUG, and the "Server" header names
-    no version of Python.
+    also answered in JSON with SECURITY_HEADERS. A client that sends nothing for SOCKET_TIMEOUT_SECONDS (the `timeout`
+    of the handler class) is dropped, and one that goes away early leaves no traceback. Requests are logged at the
+    level DEBUG, and the "Server" header names no version of Python.
     """
     raise NotImplementedError

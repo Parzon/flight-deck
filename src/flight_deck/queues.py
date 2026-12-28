@@ -73,7 +73,7 @@ def progress(
       running  the last event of all is a "start" of a task in `tasks`, and it is not older than
                `settings["timeout"]` seconds (default DEFAULT_TIMEOUT_SECONDS) plus CHECKS_SECONDS. An older one is
                what a power cut leaves behind: nothing is running. `attempt` is the event's "n" (1 if absent),
-               `title` the task's title, or its id when it has none
+               `title` the task's title, or its id when that is absent or blank
       last_event_at  the time of the last event of any kind, None without events
 
     Event times are in `time_zone`; all results are in UTC. `now` is timezone-aware.
@@ -88,8 +88,9 @@ def read_queues(folder: Path, now: datetime, time_zone: ZoneInfo) -> tuple[Queue
     events and an absent `config.json` means no settings. `STOP` stops the queue whatever is in it.
 
     A queue whose `tasks.json` or `config.json` cannot be used does not hide the others. It is listed with done 0,
-    total 0, no running task, nothing blocked, and `problem` set to the name of the file and what is wrong with it.
-    `tasks.json` must be a JSON list of objects that each have an "id"; `config.json` must be a JSON object.
+    total 0, no running task, nothing blocked, and `problem` set to the name of the file and what is wrong with it;
+    `stopped` and `last_event_at` are as usual. `tasks.json` must be a JSON list of objects that each have an "id";
+    `config.json` must be a JSON object.
 
     Order: queues with a running task first; then the newest `last_event_at` first, queues without events last;
     then by name.
