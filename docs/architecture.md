@@ -85,6 +85,7 @@ flowchart TB
 | Module | One job | Needs | Pure? |
 |---|---|---|---|
 | `reading` | The `Reading` type: a value with its time, or a reason why there is none | | yes |
+| `outside` | The two real doors to the outside: run a program, fetch a local URL, both with a time limit | `reading` | no |
 | `config` | Load and check `switchboard.toml` and the paths | | yes, given the text |
 | `gpu` | Turn nvidia-smi output into GPU numbers and who holds the memory | `reading` | yes, given the output |
 | `model_server` | Tokens per second and today's totals from the server's counters, across its restarts | `reading` | yes, given two samples |
