@@ -70,16 +70,19 @@ The service listens on localhost only. From another device it is reached through
 
 ```mermaid
 flowchart TB
-  main["__main__"] --> web
-  main --> sampler
-  web --> state
-  web --> ideas
-  web --> services
-  sampler --> state
-  sampler --> history
-  state --> gpu & model_server & queues & services & host & projects & news & claude_usage & ideas & alerts
-  gpu & model_server & queues & services & host & projects & news & claude_usage & ideas & history & alerts & state --> reading
-  main --> config
+  main["__main__"] --> web & sampler & state & history & config
+  main --> sources
+  subgraph sources [Sources]
+    gpu & model_server & host & queues & services & projects & news & claude_usage & ideas
+  end
+  web --> guard
+  web -->|types and errors| services & ideas
+  sampler --> state & history
+  state --> alerts
+  history -->|day totals| model_server
+  services -->|Switch| config
+  gpu & model_server & services --> outside
+  sources & alerts & state & outside --> reading
 ```
 
 | Module | One job | Needs | Pure? |
@@ -87,27 +90,34 @@ flowchart TB
 | `reading` | The `Reading` type: a value with its time, or a reason why there is none | | yes |
 | `outside` | The two real doors to the outside: run a program, fetch a local URL, both with a time limit | `reading` | no |
 | `config` | Load and check `switchboard.toml` and the paths | | yes, given the text |
-| `gpu` | Turn nvidia-smi output into GPU numbers and who holds the memory | `reading` | yes, given the output |
-| `model_server` | Tokens per second and today's totals from the server's counters, across its restarts | `reading` | yes, given two samples |
+| `gpu` | Turn nvidia-smi output into GPU numbers and who holds the memory | `outside`, `reading` | takes a `run` function |
+| `model_server` | Tokens per second and today's totals from the server's slots and counters, across its restarts | `outside`, `reading` | takes a `fetch` function |
 | `queues` | Progress of each nightshift queue | `reading` | reads files |
-| `services` | State of each listed unit; switch one on or off | `reading` | takes a `run` function |
+| `services` | State of each listed unit; switch one on or off | `config`, `outside`, `reading` | takes a `run` function |
 | `host` | Uptime, load, memory, disk | `reading` | yes, given the text of /proc |
 | `projects` | The project list and its ratings | `reading` | reads one file |
 | `news` | Today's briefing items | `reading` | reads files |
 | `claude_usage` | Tokens used by Claude Code today, read incrementally | `reading` | reads files |
-| `ideas` | Save, list and close ideas | `reading` | writes files |
-| `history` | Store samples, answer "this number over the last N minutes" | `reading` | writes SQLite |
+| `ideas` | Save and list ideas; Claude or the owner closes them in the file | `reading` | writes files |
+| `history` | Store samples and each day's token totals, answer "this number over the last N minutes" | `model_server` | writes SQLite |
 | `alerts` | Turn a state into warnings, cautions and advisories | `reading` | yes |
-| `state` | Ask every source, never let one failure hide the others | all of the above | takes functions |
+| `state` | Ask every source at the same time, never let a failing or slow one hide the others, measure once a second at most | `alerts`, `reading` | takes functions |
 | `sampler` | Every 10 s, take a state and store its numbers | `state`, `history` | no |
-| `web` | HTTP: serve the panel, `/api/state`, `/api/history`, the switches; refuse foreign requests | `state`, `services`, `ideas` | no |
-| `__main__` | Command line: `serve`, `state`, `check-config` | `web`, `sampler`, `config` | no |
+| `guard` | Decide whether a request may be answered at all: host, origin, header, size | | yes |
+| `web` | HTTP: serve the panel, `/api/state`, `/api/history`, the switches and the idea box | `guard`, `services`, `ideas`, `reading` | takes functions |
+| `__main__` | Command line: `serve`, `state`, `check-config`; the one place that puts the parts together | all of the above | no |
 
 ## Level 4: Code
 
-**A reading is never shown stale.** Each source returns a `Reading`: `ok` with a value and a time, or not ok with a reason. The panel draws a crossed-out instrument for a reading that is not ok or is older than its limit. This is how aircraft displays behave: no number is safer than an old one.
+**A reading is never shown stale.** Each source returns a value it has just measured or raises `SourceError` with a reason, and `state` turns either into a `Reading`: `ok` with a value and a time, or not ok with a reason. The panel draws a crossed-out instrument for a reading that is not ok or is older than its limit. This is how aircraft displays behave: no number is safer than an old one.
 
-**Counters that restart.** The model server counts tokens from zero after every restart. `model_server` keeps the last raw count: when a new count is lower than the last one, the whole new count is added; otherwise only the difference is.
+**A slow source.** Every source runs in a thread of its own and all share one limit of 1.5 s. One that is late is not ok this time and runs on; it is never started twice, because sources remember things between calls.
+
+**Two places to count tokens.** The model server's counters move only when a reply is finished, and a reply can take many minutes. The replies in progress are in `/slots`. So speed is the growth of the slots since the last sample, and today's total is the finished tokens plus those of the replies in progress. A reply that ends between the two requests would be counted twice, so the counters are read before and after the slots until both agree.
+
+**Counters that restart.** The model server counts tokens from zero after every restart. `model_server` keeps the last raw counts: when a new count is lower than the last one, the whole new count is added; otherwise only the difference is. The sampler stores the totals together with those raw counts, so a restart of the panel loses nothing either.
+
+**Transcripts of a gigabyte.** `claude_usage` skips files last changed before today, finds the beginning of today in the others by reading backwards from the end, and after that reads only what was added.
 
 **Switching a service**
 ```mermaid
