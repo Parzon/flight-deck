@@ -1,7 +1,10 @@
 """The project list and its ratings, from the `projects.json` that the project folder generates."""
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
+
+from flight_deck.reading import SourceError
 
 
 @dataclass(frozen=True)
@@ -31,7 +34,18 @@ def parse_projects(text: str) -> tuple[Project, ...]:
 
     Raises SourceError when the text is not JSON or not a list.
     """
-    raise NotImplementedError
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise SourceError(f"projects is not JSON: {error}") from error
+    if not isinstance(data, list):
+        raise SourceError("projects is not a list")
+    projects: list[Project] = []
+    for entry in data:
+        project = _parse_project(entry)
+        if project is not None:
+            projects.append(project)
+    return tuple(projects)
 
 
 def read_projects(path: Path) -> tuple[Project, ...]:
@@ -40,4 +54,41 @@ def read_projects(path: Path) -> tuple[Project, ...]:
     Raises SourceError as `parse_projects` does, and with the path in the message when the file cannot be read
     or is not UTF-8.
     """
-    raise NotImplementedError
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise SourceError(f"{path} cannot be read: {error}") from error
+    return parse_projects(text)
+
+
+def _parse_project(entry: object) -> Project | None:
+    if not isinstance(entry, dict):
+        return None
+    entry_id = entry.get("id")
+    if isinstance(entry_id, bool) or not isinstance(entry_id, int):
+        return None
+    title = entry.get("title")
+    if not isinstance(title, str) or not title.strip():
+        return None
+    status = entry.get("status")
+    if not isinstance(status, str):
+        return None
+    verdict = entry.get("verdict")
+    return Project(
+        id=entry_id,
+        title=title,
+        status=status,
+        verdict=verdict if isinstance(verdict, str) else None,
+        feasibility=_rating(entry.get("feasibility")),
+        daily_use=_rating(entry.get("daily_use")),
+        cool=_rating(entry.get("cool")),
+        gpu_use=_rating(entry.get("gpu_use")),
+    )
+
+
+def _rating(value: object) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    if not 1 <= value <= 5:
+        return None
+    return value
