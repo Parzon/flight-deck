@@ -37,11 +37,12 @@ const send = (path, body) => getJson(path, { method: "POST", headers: { "Content
 
 function drawModes(gpu, model) {
   const running = value("queues")?.find((queue) => queue.running);
+  const lent = gpu !== null && gpu.mode !== "code";          // the model is off on purpose: say so, without alarm
   const modes = [
-    ["GPU mode", gpu ? (gpu.mode === "code" ? "Coding" : "Media") : "XX", gpu ? "chosen" : "act"],
-    ["Model", model ? model.id : "XX", model ? "" : "act"],
+    ["GPU mode", gpu ? { code: "Coding", media: "Media", switching: "Switching" }[gpu.mode] ?? gpu.mode : "XX", gpu ? "chosen" : "act"],
+    ["Model", model ? model.id ?? "Off" : lent ? "GPU lent" : "XX", model ? "" : lent ? "none" : "act"],
     ["Queue", running ? running.name : "Idle", running ? "" : "none"],
-    ["Sessions", model ? `${model.slots_busy} of ${model.slots_total}` : "XX", model ? (model.waiting ? "look" : "") : "act"],
+    ["Sessions", model ? `${model.slots_busy} of ${model.slots_total}` : lent ? "None" : "XX", model ? (model.waiting ? "look" : "") : lent ? "none" : "act"],
     ["Link", demo ? "Demo" : linked ? "Live" : "Lost", demo ? "chosen" : linked ? "" : "act"],
   ];
   byId("fma").replaceChildren(...modes.map(([name, text, tone]) => el("div", "", el("dt", "", name), el("dd", tone, text))));
@@ -92,13 +93,13 @@ function switchBay(service) {
     flip(service, !on, toggle);
   });
   const legend = { on: "On", off: "Off", starting: "Starting", failed: "Fault" }[service.state] ?? "?";
-  return el("div", "bay", el("h3", "", service.title), toggle, el("span", `legend ${service.state}`, legend), el("p", "", service.purpose));
+  return el("div", "bay", el("h3", "", service.title), toggle, el("span", `legend ${service.state}`, legend), el("p", "", service.note ?? service.purpose));
 }
 
 let overheadDrawn = "";
 function drawOverhead() {
   const services = value("services");
-  const signature = JSON.stringify([services?.map(({ id, state: s, guarded }) => [id, s, guarded]), [...switching], linked]);
+  const signature = JSON.stringify([services?.map(({ id, state: s, guarded, note: why }) => [id, s, guarded, why]), [...switching], linked]);
   if (signature === overheadDrawn || document.querySelector(".toggle.lifted")) return;      // do not close a guard under the finger
   overheadDrawn = signature;
   byId("switches").replaceChildren(...(services ? services.map(switchBay) : [el("p", "", linked ? `Switches unavailable: ${state.services?.why ?? "no data"}` : "Switches unavailable: no link")]));
@@ -186,7 +187,7 @@ function drawAll() {
   primary.setSpeed(model ? model.output_tokens_per_second : null);
   engine.setGpu(gpu); engine.setHost(host); engine.setModel(model);
   engine.setTokens(model ? model.output_tokens_today : null, claude ? claude.output_tokens_today : null);
-  byId("pfd-text").textContent = gpu ? `GPU load ${gpu.utilization_percent} percent, memory ${(gpu.memory_used_mib / 1024).toFixed(1)} of ${(gpu.memory_total_mib / 1024).toFixed(0)} GiB, ${model ? model.output_tokens_per_second.toFixed(0) : "unknown"} tokens per second` : "GPU data unavailable";
+  byId("pfd-text").textContent = gpu ? `GPU load ${gpu.utilization_percent} percent, memory ${(gpu.memory_used_mib / 1024).toFixed(1)} of ${(gpu.memory_total_mib / 1024).toFixed(0)} GiB, ${model?.output_tokens_per_second?.toFixed(0) ?? "unknown"} tokens per second` : "GPU data unavailable";
   byId("engine-text").textContent = gpu ? `GPU ${gpu.temperature_c} degrees, ${gpu.power_watts.toFixed(0)} watts` : "GPU data unavailable";
   drawModes(gpu, model); drawAlerts(); drawClock(); drawOverhead(); drawIdeas(); drawPage();
 }
