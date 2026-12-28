@@ -5,9 +5,11 @@ with the place where it is. `switchboard.example.toml` shows every setting with 
 """
 
 import re
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from zoneinfo import ZoneInfo
+from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 UNIT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9@_.:-]{0,199}\.(service|timer)")
 """What a unit name must match in full. It cannot start with a dash, so it can never be read as an option."""
@@ -84,6 +86,187 @@ class Config:
     switches: tuple[Switch, ...]
 
 
+_DECK_KEYS: frozenset[str] = frozenset({"port", "time_zone", "extra_hosts", "model_url"})
+_SWITCH_KEYS: frozenset[str] = frozenset({"id", "unit", "title", "purpose", "group", "guarded"})
+
+
+def _port(value: object, problems: list[str]) -> int:
+    if type(value) is not int or not 1024 <= value <= 65535:
+        problems.append("deck.port: must be a whole number from 1024 to 65535")
+        return DEFAULT_PORT
+    return value
+
+
+def _time_zone(value: object, problems: list[str]) -> ZoneInfo:
+    if not isinstance(value, str):
+        problems.append("deck.time_zone: must be a time zone name")
+        return ZoneInfo("UTC")
+    try:
+        return ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError, OSError) as error:
+        problems.append(f"deck.time_zone: unknown time zone: {error}")
+        return ZoneInfo("UTC")
+
+
+def _extra_hosts(value: object, problems: list[str]) -> tuple[str, ...]:
+    if not isinstance(value, list):
+        problems.append("deck.extra_hosts: must be a list of host names")
+        return ()
+    hosts: list[str] = []
+    for entry in value:
+        if isinstance(entry, str) and HOST_NAME.fullmatch(entry.lower()):
+            hosts.append(entry.lower())
+        else:
+            problems.append("deck.extra_hosts: must be a host name")
+    return tuple(hosts)
+
+
+def _model_url(value: object, problems: list[str]) -> str:
+    if not isinstance(value, str) or not value.startswith("http://"):
+        problems.append('deck.model_url: must start with "http://"')
+        return DEFAULT_MODEL_URL
+    return value.rstrip("/")
+
+
+def _deck(raw: object, problems: list[str]) -> tuple[int, ZoneInfo, tuple[str, ...], str]:
+    if not isinstance(raw, dict):
+        problems.append("deck: must be a table")
+        return DEFAULT_PORT, ZoneInfo("UTC"), (), DEFAULT_MODEL_URL
+    for key in raw:
+        if key not in _DECK_KEYS:
+            problems.append(f"deck.{key}: unknown key")
+    port = _port(raw["port"], problems) if "port" in raw else DEFAULT_PORT
+    time_zone = _time_zone(raw["time_zone"], problems) if "time_zone" in raw else ZoneInfo("UTC")
+    extra_hosts = _extra_hosts(raw["extra_hosts"], problems) if "extra_hosts" in raw else ()
+    model_url = _model_url(raw["model_url"], problems) if "model_url" in raw else DEFAULT_MODEL_URL
+    return port, time_zone, extra_hosts, model_url
+
+
+def _resolve_path(value: str, *, home: Path, folder: Path) -> Path:
+    if value == "~":
+        return home
+    if value.startswith("~/"):
+        return home / value[2:]
+    path = Path(value)
+    return path if path.is_absolute() else folder / path
+
+
+def _parse_paths(raw: object, problems: list[str], *, home: Path, folder: Path) -> Paths:
+    values: dict[str, str] = dict(DEFAULT_PATHS)
+    if not isinstance(raw, dict):
+        problems.append("paths: must be a table")
+    else:
+        for key, value in raw.items():
+            if key not in DEFAULT_PATHS:
+                problems.append(f"paths.{key}: unknown key")
+            elif isinstance(value, str) and value != "":
+                values[key] = value
+            else:
+                problems.append(f"paths.{key}: must be a non-empty string")
+    resolved = {key: _resolve_path(value, home=home, folder=folder) for key, value in values.items()}
+    return Paths(
+        panel=resolved["panel"],
+        history=resolved["history"],
+        ideas=resolved["ideas"],
+        projects=resolved["projects"],
+        briefings=resolved["briefings"],
+        queues=resolved["queues"],
+        transcripts=resolved["transcripts"],
+        gpu_mode=resolved["gpu_mode"],
+        active_model=resolved["active_model"],
+        model_profiles=resolved["model_profiles"],
+        disk=resolved["disk"],
+    )
+
+
+def _text(value: object, place: str, problems: list[str]) -> str | None:
+    if not isinstance(value, str) or not value.strip():
+        problems.append(f"{place}: must be a non-blank string")
+        return None
+    return value
+
+
+def _name(value: object, place: str, pattern: re.Pattern[str], what: str, problems: list[str]) -> str | None:
+    if not isinstance(value, str):
+        problems.append(f"{place}: must be a non-blank string")
+        return None
+    if not value.strip() or not pattern.fullmatch(value):
+        problems.append(f"{place}: must be {what}")
+    return value
+
+
+def _required_name(
+    entry: dict[str, Any],
+    key: str,
+    place: str,
+    pattern: re.Pattern[str],
+    what: str,
+    problems: list[str],
+    seen: set[str],
+) -> str:
+    if key not in entry:
+        problems.append(f"{place}: missing")
+        return ""
+    value = _name(entry[key], place, pattern, what, problems)
+    if value is None:
+        return ""
+    if value in seen:
+        problems.append(f"{place}: already used by an earlier switch")
+    else:
+        seen.add(value)
+    return value
+
+
+def _required_text(entry: dict[str, Any], key: str, place: str, problems: list[str]) -> str:
+    if key not in entry:
+        problems.append(f"{place}: missing")
+        return ""
+    value = _text(entry[key], place, problems)
+    return value if value is not None else ""
+
+
+def _guarded(entry: dict[str, Any], place: str, problems: list[str]) -> bool:
+    if "guarded" not in entry:
+        return False
+    value = entry["guarded"]
+    if type(value) is not bool:
+        problems.append(f"{place}: must be true or false")
+        return False
+    return value
+
+
+def _parse_switch(
+    entry: dict[str, Any],
+    index: int,
+    problems: list[str],
+    seen_ids: set[str],
+    seen_units: set[str],
+) -> Switch:
+    prefix = f"switch[{index}]"
+    for key in entry:
+        if key not in _SWITCH_KEYS:
+            problems.append(f"{prefix}.{key}: unknown key")
+    return Switch(
+        id=_required_name(entry, "id", f"{prefix}.id", SWITCH_ID, "a switch id", problems, seen_ids),
+        unit=_required_name(entry, "unit", f"{prefix}.unit", UNIT_NAME, "a unit name", problems, seen_units),
+        title=_required_text(entry, "title", f"{prefix}.title", problems),
+        purpose=_required_text(entry, "purpose", f"{prefix}.purpose", problems),
+        group=_required_text(entry, "group", f"{prefix}.group", problems),
+        guarded=_guarded(entry, f"{prefix}.guarded", problems),
+    )
+
+
+def _parse_switches(raw: object, problems: list[str]) -> tuple[Switch, ...]:
+    if not isinstance(raw, list) or any(not isinstance(entry, dict) for entry in raw):
+        problems.append("switch: must be a list of tables")
+        return ()
+    seen_ids: set[str] = set()
+    seen_units: set[str] = set()
+    return tuple(
+        _parse_switch(entry, index, problems, seen_ids, seen_units) for index, entry in enumerate(raw)
+    )
+
+
 def parse_config(text: str, *, home: Path, folder: Path) -> Config:
     """Check the text of a switchboard file and return it with defaults filled in.
 
@@ -115,7 +298,40 @@ def parse_config(text: str, *, home: Path, folder: Path) -> Config:
     Places are "deck.port", "paths.ideas", "switch[0].unit" (counted from 0), "deck" when a part is not the
     right kind of table, or the bare name of an unknown top-level key. The order of problems is free.
     """
-    raise NotImplementedError
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as error:
+        raise ConfigError([f"switchboard: not valid TOML: {error}"]) from error
+    problems: list[str] = []
+    for key in data:
+        if key not in {"deck", "paths", "switch"}:
+            problems.append(f"{key}: unknown key")
+    port, time_zone, extra_hosts, model_url = (
+        _deck(data["deck"], problems)
+        if "deck" in data
+        else (
+            DEFAULT_PORT,
+            ZoneInfo("UTC"),
+            (),
+            DEFAULT_MODEL_URL,
+        )
+    )
+    paths = (
+        _parse_paths(data["paths"], problems, home=home, folder=folder)
+        if "paths" in data
+        else _parse_paths({}, problems, home=home, folder=folder)
+    )
+    switches = _parse_switches(data["switch"], problems) if "switch" in data else ()
+    if problems:
+        raise ConfigError(problems)
+    return Config(
+        port=port,
+        time_zone=time_zone,
+        extra_hosts=extra_hosts,
+        model_url=model_url,
+        paths=paths,
+        switches=switches,
+    )
 
 
 def load_config(path: Path, *, home: Path) -> Config:
@@ -124,4 +340,8 @@ def load_config(path: Path, *, home: Path) -> Config:
     Raises ConfigError as `parse_config` does, and with one problem that starts with the path when the file
     cannot be read or is not UTF-8.
     """
-    raise NotImplementedError
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise ConfigError([f"{path}: cannot be read: {error}"]) from error
+    return parse_config(text, home=home, folder=path.absolute().parent)
