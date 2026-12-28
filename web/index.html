@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2a333a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Flight Deck</title>
+  <link rel="stylesheet" href="deck.css">
+  <script type="module" src="deck.js"></script>
+</head>
+<body>
+  <header class="glareshield">
+    <div class="masters">
+      <button class="master" id="master-warning" type="button">Master<br>warn</button>
+      <button class="master" id="master-caution" type="button">Master<br>caut</button>
+    </div>
+    <dl class="fma" id="fma" aria-label="Modes"></dl>
+    <div class="chrono" aria-label="Clock">
+      <time id="clock-local">--:--:--</time>
+      <span id="clock-utc">--:-- UTC</span>
+    </div>
+  </header>
+
+  <main class="deck">
+    <section class="unit pfd-unit" aria-labelledby="pfd-name">
+      <h2 id="pfd-name" class="placard">Primary</h2>
+      <div class="screen"><svg id="pfd" viewBox="0 0 480 470" role="img" aria-labelledby="pfd-name pfd-text"></svg></div>
+      <p id="pfd-text" class="sr"></p>
+    </section>
+
+    <section class="unit engine-unit" aria-labelledby="engine-name">
+      <h2 id="engine-name" class="placard">Engine and alerts</h2>
+      <div class="screen">
+        <svg id="engine" viewBox="0 0 480 310" role="img" aria-labelledby="engine-name engine-text"></svg>
+        <ul id="alerts" class="messages" aria-live="polite"></ul>
+      </div>
+      <p id="engine-text" class="sr"></p>
+    </section>
+
+    <section class="unit mfd-unit" aria-labelledby="mfd-name">
+      <h2 id="mfd-name" class="placard">Multi-function</h2>
+      <div class="softkeys" role="tablist" aria-label="Pages">
+        <button role="tab" id="tab-plan" aria-controls="page" type="button">Plan</button>
+        <button role="tab" id="tab-brief" aria-controls="page" type="button">Brief</button>
+        <button role="tab" id="tab-trend" aria-controls="page" type="button">Trend</button>
+        <button role="tab" id="tab-fleet" aria-controls="page" type="button">Fleet</button>
+      </div>
+      <div class="screen page" id="page" role="tabpanel" tabindex="0"></div>
+    </section>
+
+    <section class="unit overhead-unit" aria-labelledby="overhead-name">
+      <h2 id="overhead-name" class="placard">Overhead</h2>
+      <div id="switches" class="switches"></div>
+    </section>
+
+    <section class="unit cdu-unit" aria-labelledby="cdu-name">
+      <h2 id="cdu-name" class="placard">Flight computer</h2>
+      <form id="idea-form" class="cdu">
+        <div class="screen cdu-screen">
+          <p class="cdu-title"><span>Ideas</span><span id="idea-count"></span></p>
+          <ol id="idea-list"></ol>
+          <label for="idea-text" class="sr">New idea</label>
+          <textarea id="idea-text" rows="2" maxlength="4000" placeholder="Type an idea. Claude Code picks it up next session."></textarea>
+        </div>
+        <div class="cdu-keys">
+          <p id="idea-note" role="status"></p>
+          <button class="key" type="reset">Clear</button>
+          <button class="key exec" type="submit">Exec</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
