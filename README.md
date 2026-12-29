@@ -1,10 +1,12 @@
 # Flight Deck
 
-A cockpit for a home AI server. One page shows what the GPU, the language model, the agents and the scheduled jobs are doing, and switches them on and off.
+A cockpit for a home AI server. One page shows what the GPU, the language model, the agents and the scheduled jobs are doing, switches them on and off, and lets you talk an idea through with your own model until it is ready for a coding agent.
 
 ![The panel: tapes, artificial horizon, engine dials, a flight plan of coding queues, guarded switches and an idea box](docs/images/cockpit.png)
 
-**Status:** in daily use on one machine (Linux, one NVIDIA GPU, llama.cpp). The picture shows sample data.
+![The talk: a globe that shows what the model is doing, the conversation, and the brief it wrote](docs/images/talk.png)
+
+**Status:** in daily use on one machine (Linux, one NVIDIA GPU, llama.cpp). The pictures show sample data.
 
 ## What the instruments mean
 
@@ -16,9 +18,10 @@ A cockpit for a home AI server. One page shows what the GPU, the language model,
 | Heading strip | The hours of the day, with scheduled jobs as waypoints |
 | Engine dials | GPU temperature and power |
 | Message list and master lights | What needs you, worst first. Press a light to acknowledge |
-| Plan, Brief, Trend, Fleet | Coding queues, today's news, the last three hours, all projects |
+| Plan, Brief, Trend, Fleet, Log | Coding queues, today's news, the last three hours, all projects, what last ran and how it ended (from [Flight Recorder](https://github.com/Parzon/flight-recorder)) |
 | Overhead | One switch per service. Red guards need two presses |
-| Flight computer | Ideas, saved as text files for later |
+| Flight computer | Ideas, saved as text files for later, or talked through first |
+| The globe | What the model does now: cyan ready, magenta thinking, green answering, amber needs you. The arc is GPU load |
 
 **A source that fails is crossed out.** Aircraft displays do this because an old number that looks fresh is worse than none.
 

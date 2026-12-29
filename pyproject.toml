@@ -1,6 +1,6 @@
 [project]
 name = "flight-deck"
-version = "0.1.0"
+version = "0.2.0"
 description = "A cockpit for a home AI server: switches, gauges, queues, news and an idea box."
 readme = "README.md"
 requires-python = ">=3.12"

@@ -2,6 +2,10 @@
 
 What changed for someone using this. Newest first.
 
+## 0.2.0, 2026-12-29
+- Talk an idea through with the local model. It writes a brief; you edit it and send it to the idea box. Talks survive a crash, and an answer that was cut off is asked again.
+- A log page: what runs, what ended well and what was cut off.
+
 ## 0.1.0, 2026-12-29
 - The panel: primary display, engine display, four pages, guarded switches, idea box. Desktop and phone.
 - The service: live state from the GPU, the model server, coding queues, systemd, the host and Claude Code; two weeks of history; alerts.
