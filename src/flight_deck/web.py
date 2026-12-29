@@ -17,8 +17,10 @@ from urllib.parse import parse_qsl, unquote, urlsplit
 
 from flight_deck.guard import check_request
 from flight_deck.ideas import Idea, IdeaError
+from flight_deck.orchestrator import Orchestrator
 from flight_deck.reading import SourceError, iso_time, to_json
 from flight_deck.services import NotConfirmed, ServiceState, SwitchRefused, UnknownService
+from flight_deck.talk_routes import allowed_methods, answer_talks, is_talk_path
 
 ADDRESS = "127.0.0.1"
 SOCKET_TIMEOUT_SECONDS = 10
@@ -62,6 +64,7 @@ class Deck:
     switch(id, on, confirmed) as services.switch_service, with its errors
     save_idea(text)           as IdeaBox.save, with its errors
     hosts                     from guard.allowed_hosts
+    orchestrator              answers the owner; None when there is none
     """
 
     read_state: Callable[[], dict[str, Any]]
@@ -70,6 +73,7 @@ class Deck:
     save_idea: Callable[[str], Idea]
     panel: Path
     hosts: frozenset[str]
+    orchestrator: Orchestrator | None = None
 
 
 @dataclass(frozen=True)
@@ -90,7 +94,7 @@ def answer(
     `target` is the request's path with its query, still percent-encoded. `headers` are as `check_request` wants
     them; it comes first, and when it refuses, its status and error are the answer. `read_body(size)` returns the next
     `size` bytes of the body, or fewer when the client stopped sending. It is called at most once, with Content-Length,
-    and only for a POST to one of the two paths below that take one.
+    and only for a POST to a path below that takes one.
 
       GET /api/state               200, `read_state()`
       GET /api/history?metric=NAME&minutes=N
@@ -102,8 +106,9 @@ def answer(
                                    absent. 200 with the ServiceState. UnknownService 404, NotConfirmed 409,
                                    SwitchRefused or SourceError 502, with the text of the error
       POST /api/ideas              body {"text": "..."}. 201 with the Idea. IdeaError 400, with its text
+      /api/talks and below         see `talk_routes.answer_talks`
 
-    ID is percent-decoded. For both POSTs the answer is 400 when the body is shorter than announced, is not UTF-8
+    ID is percent-decoded. For every POST the answer is 400 when the body is shorter than announced, is not UTF-8
     JSON, is not an object, or has a field that is absent or of another type (1 is not true); other fields are
     ignored.
 
@@ -146,6 +151,8 @@ def _allow_for_path(path: str) -> str | None:
         return "GET, HEAD"
     if path == "/api/ideas" or _is_service_path(path):
         return "POST"
+    if is_talk_path(path):
+        return allowed_methods(path)
     if _is_api_path(path):
         return None
     return "GET, HEAD"
@@ -171,13 +178,21 @@ def _route(
         return _state_route(deck, method)
     if path == "/api/history":
         return _history_route(deck, method, query)
+    if _is_api_path(path):
+        return _change_route(deck, method, path, headers, read_body)
+    return _panel_route(deck, method, path)
+
+
+def _change_route(
+    deck: Deck, method: str, path: str, headers: Mapping[str, str], read_body: Callable[[int], bytes]
+) -> Answer:
     if path == "/api/ideas":
         return _idea_route(deck, method, headers, read_body)
+    if is_talk_path(path):
+        return _talk_route(deck, method, path, headers, read_body)
     if _is_service_path(path):
         return _service_route(deck, method, path, headers, read_body)
-    if _is_api_path(path):
-        return _error_answer(404, "not found")
-    return _panel_route(deck, method, path)
+    return _error_answer(404, "not found")
 
 
 def _state_route(deck: Deck, method: str) -> Answer:
@@ -206,6 +221,30 @@ def _service_route(
     if method == "POST":
         return _service_answer(deck, path, headers, read_body)
     return _method_not_allowed("POST")
+
+
+class _BadBodyError(Exception):
+    """The body of a request cannot be used; `answer` says so to the client."""
+
+    def __init__(self, answer: Answer) -> None:
+        super().__init__(answer.status)
+        self.answer = answer
+
+
+def _talk_route(
+    deck: Deck, method: str, path: str, headers: Mapping[str, str], read_body: Callable[[int], bytes]
+) -> Answer:
+    def read_json() -> dict[str, Any]:
+        parsed, error = _post_body(headers, read_body)
+        if parsed is None:
+            raise _BadBodyError(error or _error_answer(400, "body is not a JSON object"))
+        return parsed
+
+    try:
+        result = answer_talks(deck.orchestrator, method, path, read_json)
+    except _BadBodyError as bad:
+        return bad.answer
+    return _json_answer(result.status, result.value, (("Allow", result.allow),) if result.allow else ())
 
 
 def _panel_route(deck: Deck, method: str, path: str) -> Answer:

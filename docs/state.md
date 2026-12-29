@@ -16,6 +16,7 @@ Every section is a reading: `{"ok": true, "at": "2026-12-29T00:30:00Z", "value":
 | `news` | `{date, items: [{title, url, source, summary, score}]}`, today's or yesterday's; `url` always starts with http:// or https:// |
 | `projects` | `[{id, title, status, verdict, feasibility, daily_use, cool, gpu_use}]`, ratings 1 to 5 |
 | `ideas` | `{open, latest: [{id, text, at, status}]}` newest first, at most 5 |
+| `log` | `[{name, title, state: "running" "ok" "failed" "interrupted", started_at, ended_at, summary}]` newest first, at most 40, up to 15 s old; only when the switchboard names a recorder |
 | `alerts` | `[{level: "warning" "caution" "advisory", code, text, since}]` worst first |
 
 `now` and `version` are at the top level. The value is at most 1 s old, however many panels ask.
@@ -37,5 +38,12 @@ All need the header `X-Flight-Deck: 1`, and the panel's own `Origin` and `Host`;
 |---|---|---|
 | `POST /api/services/ID` | `{"on": true}`; guarded services being switched off also need `"confirmed": true` | 200 with the service's new entry; 404 unknown id; 409 not confirmed; 502 systemd refused, with its message. Switching off can take up to 30 s |
 | `POST /api/ideas` | `{"text": "..."}`, 1 to 4,000 characters | 201 with the idea; the same text within a minute returns the same idea |
+| `POST /api/talks` | `{"text": "..."}` | 201 with the new talk |
+| `POST /api/talks/ID` | `{"text": "..."}` | 200 with the talk; 409 while an answer is being written |
+| `POST /api/talks/ID/brief` | `{}` | 200; the brief appears in the talk |
+| `POST /api/talks/ID/retry` | `{}` | 200; asks again after a failure |
+| `POST /api/talks/ID/idea` | `{"text": "the brief"}`, 1 to 3,900 characters | 201 with `{talk, idea}`; twice gives the same idea |
+
+`GET /api/talks` is `{enabled, talks: [{id, title, state, changed_at}]}`. `GET /api/talks/ID` is the talk: `{id, title, started_at, changed_at, state: "ready" "thinking" "writing" "sent", messages: [{who: "owner" "deck", text, at}], brief, idea_id, problem, attempts, live: null or {text, activity}}`.
 
 Every error is JSON: `{"error": "a sentence for the owner"}`. Each `GET` can also be a `HEAD`. A wrong `Host` is 403 for every request.

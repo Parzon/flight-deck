@@ -34,6 +34,7 @@ DEFAULT_PATHS: dict[str, str] = {
     "active_model": "~/local-ai/run/active-model",
     "model_profiles": "/opt/local-ai/config/models",
     "disk": "/",
+    "talks": "~/.local/share/flight-deck/talks",
 }
 
 
@@ -72,11 +73,16 @@ class Paths:
     active_model: Path
     model_profiles: Path
     disk: Path
+    talks: Path = Path("talks")
 
 
 @dataclass(frozen=True)
 class Config:
-    """A checked switchboard. `switches` keep the order of the file."""
+    """A checked switchboard. `switches` keep the order of the file.
+
+    `orchestrator` is the program that answers the owner (see `outside.make_ask`) and `recorder` the one that says what
+    last happened, both as argument lists; empty means that there is none.
+    """
 
     port: int
     time_zone: ZoneInfo
@@ -84,6 +90,8 @@ class Config:
     model_url: str
     paths: Paths
     switches: tuple[Switch, ...]
+    orchestrator: tuple[str, ...] = ()
+    recorder: tuple[str, ...] = ()
 
 
 _DECK_KEYS: frozenset[str] = frozenset({"port", "time_zone", "extra_hosts", "model_url"})
@@ -176,6 +184,7 @@ def _parse_paths(raw: object, problems: list[str], *, home: Path, folder: Path) 
         active_model=resolved["active_model"],
         model_profiles=resolved["model_profiles"],
         disk=resolved["disk"],
+        talks=resolved["talks"],
     )
 
 
@@ -256,6 +265,22 @@ def _parse_switch(
     )
 
 
+def _parse_agents(raw: object, problems: list[str], *, home: Path) -> dict[str, tuple[str, ...]]:
+    """The [agents] table: each value a program with its arguments. "~/" at the start of the program is `home`."""
+    commands: dict[str, tuple[str, ...]] = {"orchestrator": (), "recorder": ()}
+    if not isinstance(raw, dict):
+        problems.append("agents: must be a table")
+        return commands
+    for key, value in raw.items():
+        if key not in commands:
+            problems.append(f"agents.{key}: unknown key")
+        elif not isinstance(value, list) or not value or any(not isinstance(x, str) or not x for x in value):
+            problems.append(f"agents.{key}: must be a list of non-empty strings, the program first")
+        else:
+            commands[key] = (str(_resolve_path(value[0], home=home, folder=home)), *value[1:])
+    return commands
+
+
 def _parse_switches(raw: object, problems: list[str]) -> tuple[Switch, ...]:
     if not isinstance(raw, list) or any(not isinstance(entry, dict) for entry in raw):
         problems.append("switch: must be a list of tables")
@@ -270,7 +295,8 @@ def _parse_switches(raw: object, problems: list[str]) -> tuple[Switch, ...]:
 def parse_config(text: str, *, home: Path, folder: Path) -> Config:
     """Check the text of a switchboard file and return it with defaults filled in.
 
-    The file has three optional parts: a [deck] table, a [paths] table, and any number of [[switch]] tables.
+    The file has four optional parts: a [deck] table, a [paths] table, an [agents] table, and any number of [[switch]]
+    tables.
     An empty text is valid: all defaults and no switches.
 
     [deck]
@@ -281,6 +307,9 @@ def parse_config(text: str, *, home: Path, folder: Path) -> Config:
     [paths]
       the keys of DEFAULT_PATHS, each a non-empty string. "~" alone or "~/..." starts at `home`; any other
       relative path starts at `folder` (the folder that holds the file).
+    [agents]
+      orchestrator, recorder   each a list of non-empty strings: the program ("~/..." or an absolute path), then its
+                               arguments; default empty, which means that there is none
     [[switch]]
       id, unit, title, purpose, group   required, strings that are not blank
       guarded                           true or false; default false
@@ -304,7 +333,7 @@ def parse_config(text: str, *, home: Path, folder: Path) -> Config:
         raise ConfigError([f"switchboard: not valid TOML: {error}"]) from error
     problems: list[str] = []
     for key in data:
-        if key not in {"deck", "paths", "switch"}:
+        if key not in {"deck", "paths", "agents", "switch"}:
             problems.append(f"{key}: unknown key")
     port, time_zone, extra_hosts, model_url = (
         _deck(data["deck"], problems)
@@ -322,6 +351,7 @@ def parse_config(text: str, *, home: Path, folder: Path) -> Config:
         else _parse_paths({}, problems, home=home, folder=folder)
     )
     switches = _parse_switches(data["switch"], problems) if "switch" in data else ()
+    agents = _parse_agents(data.get("agents", {}), problems, home=home)
     if problems:
         raise ConfigError(problems)
     return Config(
@@ -331,6 +361,8 @@ def parse_config(text: str, *, home: Path, folder: Path) -> Config:
         model_url=model_url,
         paths=paths,
         switches=switches,
+        orchestrator=agents["orchestrator"],
+        recorder=agents["recorder"],
     )
 
 
