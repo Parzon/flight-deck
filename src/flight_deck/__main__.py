@@ -171,6 +171,7 @@ def _deck_for(config: Config, parts: Parts, history: History, *, run: Run) -> De
         panel=config.paths.panel,
         hosts=allowed_hosts(config.port, config.extra_hosts),
         orchestrator=parts.orchestrator,
+        consequences={switch.id: switch.consequence for switch in config.switches if switch.consequence},
     )
 
 

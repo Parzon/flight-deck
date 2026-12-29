@@ -2,6 +2,10 @@
 
 What changed for someone using this. Newest first.
 
+## Next
+- Switches that could lock you out say what will happen and ask once more. Set `consequence` in the switchboard.
+- The panel can stand under a path of another address, for example `/panel/` behind a login ([front-door](https://github.com/Parzon/front-door)).
+
 ## 0.2.0, 2026-12-29
 - Talk an idea through with the local model. It writes a brief; you edit it and send it to the idea box. Talks survive a crash, and an answer that was cut off is asked again.
 - A log page: what runs, what ended well and what was cut off.

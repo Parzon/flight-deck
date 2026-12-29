@@ -48,7 +48,11 @@ class ConfigError(ValueError):
 
 @dataclass(frozen=True)
 class Switch:
-    """One systemd user unit that the panel may switch. `guarded` ones need a second confirmation."""
+    """One systemd user unit that the panel may switch. `guarded` ones need a second confirmation.
+
+    `consequence` says what the owner loses, for units that could lock the owner out. Such a unit is guarded, and
+    switching it off needs a third yes, given after this text was shown.
+    """
 
     id: str
     unit: str
@@ -56,6 +60,7 @@ class Switch:
     purpose: str
     group: str
     guarded: bool = False
+    consequence: str = ""
 
 
 @dataclass(frozen=True)
@@ -95,7 +100,9 @@ class Config:
 
 
 _DECK_KEYS: frozenset[str] = frozenset({"port", "time_zone", "extra_hosts", "model_url"})
-_SWITCH_KEYS: frozenset[str] = frozenset({"id", "unit", "title", "purpose", "group", "guarded"})
+_SWITCH_KEYS: frozenset[str] = frozenset(
+    {"id", "unit", "title", "purpose", "group", "guarded", "consequence"}
+)
 
 
 def _port(value: object, problems: list[str]) -> int:
@@ -255,13 +262,16 @@ def _parse_switch(
     for key in entry:
         if key not in _SWITCH_KEYS:
             problems.append(f"{prefix}.{key}: unknown key")
+    place = f"{prefix}.consequence"
+    consequence = _required_text(entry, "consequence", place, problems) if "consequence" in entry else ""
     return Switch(
         id=_required_name(entry, "id", f"{prefix}.id", SWITCH_ID, "a switch id", problems, seen_ids),
         unit=_required_name(entry, "unit", f"{prefix}.unit", UNIT_NAME, "a unit name", problems, seen_units),
         title=_required_text(entry, "title", f"{prefix}.title", problems),
         purpose=_required_text(entry, "purpose", f"{prefix}.purpose", problems),
         group=_required_text(entry, "group", f"{prefix}.group", problems),
-        guarded=_guarded(entry, f"{prefix}.guarded", problems),
+        guarded=_guarded(entry, f"{prefix}.guarded", problems) or bool(consequence),
+        consequence=consequence,
     )
 
 
@@ -313,6 +323,7 @@ def parse_config(text: str, *, home: Path, folder: Path) -> Config:
     [[switch]]
       id, unit, title, purpose, group   required, strings that are not blank
       guarded                           true or false; default false
+      consequence                       a string that is not blank; default "". It makes the switch guarded
       id must match SWITCH_ID and unit must match UNIT_NAME, both in full. No two switches may have the
       same id, and no two the same unit.
 

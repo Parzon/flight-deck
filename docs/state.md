@@ -36,7 +36,7 @@ All need the header `X-Flight-Deck: 1`, and the panel's own `Origin` and `Host`;
 
 | Request | Body | Answers |
 |---|---|---|
-| `POST /api/services/ID` | `{"on": true}`; guarded services being switched off also need `"confirmed": true` | 200 with the service's new entry; 404 unknown id; 409 not confirmed; 502 systemd refused, with its message. Switching off can take up to 30 s |
+| `POST /api/services/ID` | `{"on": true}`; guarded services being switched off also need `"confirmed": true`, and those with a `consequence` also `"understood": true` | 200 with the service's new entry; 404 unknown id; 409 not confirmed; 409 `{"error": "what will happen", "needs": "understood"}`: show the text, and send it again with `"understood": true` when the owner still wants it; 502 systemd refused, with its message. Switching off can take up to 30 s |
 | `POST /api/ideas` | `{"text": "..."}`, 1 to 4,000 characters | 201 with the idea; the same text within a minute returns the same idea |
 | `POST /api/talks` | `{"text": "..."}` | 201 with the new talk |
 | `POST /api/talks/ID` | `{"text": "..."}` | 200 with the talk; 409 while an answer is being written |
