@@ -12,13 +12,12 @@ A file looks like this. Claude or the owner changes `status` later, by hand:
 """
 
 import hashlib
-import os
-import tempfile
 import threading
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from flight_deck.files import write_atomically
 from flight_deck.reading import SourceError, iso_time
 
 MOST_CHARACTERS = 4000
@@ -163,27 +162,6 @@ def _file_content(idea_id: str, moment: datetime, encoded: bytes) -> bytes:
     return header + encoded
 
 
-def _write_atomically(destination: Path, content: bytes) -> None:
-    """Write `content` to `destination` via a temporary file in the same folder, synced and renamed.
-
-    On an OSError the temporary file is removed and the error is passed on.
-    """
-    temporary_path: Path | None = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="wb", dir=destination.parent, prefix=f".{destination.stem}-", suffix=".tmp", delete=False
-        ) as handle:
-            temporary_path = Path(handle.name)
-            handle.write(content)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary_path, destination)
-    except OSError:
-        if temporary_path is not None:
-            temporary_path.unlink(missing_ok=True)
-        raise
-
-
 class IdeaBox:
     """The folder of ideas. `save` may be called from several threads at once."""
 
@@ -218,8 +196,15 @@ class IdeaBox:
             if existing is not None:
                 return existing
             self._folder.mkdir(parents=True, exist_ok=True)
-            _write_atomically(self._folder / f"{idea_id}.md", content)
+            write_atomically(self._folder / f"{idea_id}.md", content)
         return Idea(id=idea_id, text=text, at=moment, status="open")
+
+    def save_once(self, text: str, marker: str, now: datetime) -> Idea:
+        """As `save`, but when an idea whose text ends with `marker` is there already, return that one."""
+        for idea in self.all():
+            if idea.text.rstrip().endswith(marker):
+                return idea
+        return self.save(text, now)
 
     def _find_duplicate(self, text: str, moment: datetime) -> Idea | None:
         """An existing idea with exactly `text` created within SAME_IDEA_SECONDS of `moment`, or None."""

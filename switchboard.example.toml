@@ -26,7 +26,13 @@ time_zone = "Asia/Kolkata"        # "today" in the panel is the day here; the de
 # gpu_mode = "~/local-ai/run/gpu-mode"
 # active_model = "~/local-ai/run/active-model"
 # model_profiles = "/opt/local-ai/config/models"
+# talks = "~/.local/share/flight-deck/talks"
 # disk = "/"                      # the disk whose free space is shown
+
+[agents]
+# Programs that this panel may start; absent means that the panel does without. The first entry is the program.
+# orchestrator = ["/opt/local-ai/bin/orchestrator"]   # answers the owner; reads a prompt, prints JSON events
+# recorder = ["~/.local/bin/recorder"]                # says what last happened: "last --json"
 
 # One [[switch]] per unit, shown in this order. Only units listed here can be switched.
 #   id        lower-case letters, digits and dashes; the panel uses it in addresses

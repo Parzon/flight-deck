@@ -32,14 +32,18 @@ from flight_deck.guard import allowed_hosts
 from flight_deck.history import History, HistoryError
 from flight_deck.host import read_host
 from flight_deck.ideas import Idea, IdeaBox
+from flight_deck.log_book import LogBook
 from flight_deck.model_server import DayTotals, ModelReader
 from flight_deck.news import read_news
-from flight_deck.outside import Fetch, Run, fetch_text, run_command
-from flight_deck.projects import read_projects
+from flight_deck.orchestrator import Orchestrator
+from flight_deck.outside import Fetch, Run, fetch_text, make_ask, run_command
+from flight_deck.projects import describe_projects, read_projects
 from flight_deck.queues import read_queues
+from flight_deck.reading import SourceError
 from flight_deck.sampler import run_sampler, take_sample
 from flight_deck.services import ServiceState, read_services, switch_service
 from flight_deck.state import StateReader
+from flight_deck.talks import TalkBox
 from flight_deck.web import ADDRESS, Deck, make_server
 
 EXIT_OK = 0
@@ -56,6 +60,7 @@ class Parts:
     states: StateReader
     totals: Callable[[], DayTotals | None]
     ideas: IdeaBox
+    orchestrator: Orchestrator | None = None
 
 
 def assemble(
@@ -63,7 +68,8 @@ def assemble(
 ) -> Parts:
     """Give every source what it needs from `config` and build the StateReader. Reads and writes nothing yet.
 
-    The sections are, in this order: host, gpu, model, claude, queues, services, news, projects, ideas. The owner's
+    The sections are, in this order: host, gpu, model, claude, queues, services, news, projects, ideas, and log
+    when there is a recorder. The owner's
     day for news is the local day of `now` in the switchboard's time zone. `cores` is the number of CPUs of the
     machine. `saved` goes to the ModelReader, and `totals` returns that reader's `totals`.
     """
@@ -98,8 +104,39 @@ def assemble(
         "projects": lambda now: read_projects(config.paths.projects),
         "ideas": lambda now: idea_box.summary(),
     }
+    log_book = LogBook(config.recorder, run) if config.recorder else None
+    if log_book is not None:
+        sources["log"] = log_book.read
     states = StateReader(sources, version=__version__, mode=read_current_mode)
-    return Parts(states=states, totals=current_totals, ideas=idea_box)
+
+    def background() -> str:
+        """What the orchestrator should know: the projects, and what last happened. A part that fails says so."""
+        parts = [
+            (
+                "PROJECTS (number, title, verdict, status, in one line)",
+                lambda: describe_projects(config.paths.projects),
+            )
+        ]
+        if log_book is not None:
+            parts.append(("RECORD OF THE SERVER", log_book.tell))
+        return "\n\n".join(f"{title}\n{_or_why(read)}" for title, read in parts)
+
+    orchestrator = None
+    if config.orchestrator:
+        orchestrator = Orchestrator(
+            TalkBox(config.paths.talks),
+            make_ask(config.orchestrator),
+            background,
+            lambda text, marker: idea_box.save_once(text, marker, datetime.now(UTC)),
+        )
+    return Parts(states=states, totals=current_totals, ideas=idea_box, orchestrator=orchestrator)
+
+
+def _or_why(read: Callable[[], str]) -> str:
+    try:
+        return read()
+    except SourceError as error:
+        return f"not available: {error}"
 
 
 def _open_history(path: Path) -> History | None:
@@ -133,6 +170,7 @@ def _deck_for(config: Config, parts: Parts, history: History, *, run: Run) -> De
         save_idea=save_idea,
         panel=config.paths.panel,
         hosts=allowed_hosts(config.port, config.extra_hosts),
+        orchestrator=parts.orchestrator,
     )
 
 
@@ -179,6 +217,8 @@ def serve(config: Config, stop: threading.Event, *, run: Run, fetch: Fetch) -> i
             target=_run_sampler, args=(parts, history, stop, failed), daemon=True
         )
         server_thread.start()
+        if parts.orchestrator is not None:
+            parts.orchestrator.resume()
         sampler_thread.start()
         log.info("panel at http://%s:%s", ADDRESS, config.port)
         while not stop.is_set() and sampler_thread.is_alive():

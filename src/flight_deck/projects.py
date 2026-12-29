@@ -92,3 +92,22 @@ def _rating(value: object) -> int | None:
     if not 1 <= value <= 5:
         return None
     return value
+
+
+def describe_projects(path: Path) -> str:
+    """The projects for a model to read, one line each: number, title, verdict, status, its one-line pitch and file.
+
+    Raises SourceError as `read_projects` does. The pitch and the file are left out when the list has none.
+    """
+    projects = read_projects(path)
+    raw = {
+        entry.get("id"): entry
+        for entry in json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(entry, dict)
+    }
+    lines = []
+    for project in projects:
+        extra = [raw[project.id].get(key) for key in ("pitch", "file")]
+        parts = [f"{project.id} {project.title}", project.verdict or "no verdict", project.status, *extra]
+        lines.append(" | ".join(part for part in parts if isinstance(part, str)))
+    return "\n".join(lines)
