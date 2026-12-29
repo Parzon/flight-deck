@@ -27,13 +27,42 @@ function value(name) {
 }
 
 async function getJson(path, options) {
-  const response = await fetch(path, { cache: "no-store", signal: AbortSignal.timeout(8000), ...options });
+  const response = await fetch(path, { cache: "no-store", signal: AbortSignal.timeout(options ? 35000 : 8000), ...options });
+  const door = response.headers.get("X-Front-Door");           // the login in front of the panel, when there is one
+  if (response.status === 401 && door) { toLogin(); throw new Error("Please log in again."); }
   const body = await response.json();
-  if (!response.ok) throw new Error(body.error ?? `The service answered ${response.status}`);
+  if (!response.ok) throw Object.assign(new Error(body.error ?? `The service answered ${response.status}`), { needs: response.status === 403 && door === "confirm" ? "owner" : body.needs });
   return body;
 }
 
-const send = (path, body) => getJson(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Flight-Deck": "1" }, body: JSON.stringify(body) });
+/** The login page has our own address and brings the owner back. Not more than twice a minute, so that it never goes round. */
+function toLogin() {
+  const last = Number(sessionStorage.getItem("login"));
+  if (Date.now() - last < 30000) return;
+  sessionStorage.setItem("login", String(Date.now()));
+  location.reload();
+}
+
+/** Ask the service to change something. Behind the login it may first want to see the owner again (Face ID). */
+async function send(path, body) {
+  const post = () => getJson(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Flight-Deck": "1" }, body: JSON.stringify(body) });
+  try { return await post(); } catch (error) {
+    if (error.needs !== "owner") throw error;
+    const { confirmOwner } = await import("/front-door/confirm.js");
+    if (!(await confirmOwner())) throw new Error("not done, because you did not confirm");
+    return post();
+  }
+}
+
+/** Some switches could lock the owner out. Say what will happen; leaving it on is the first answer. */
+function understands(what) {
+  const dialog = byId("consequence");
+  byId("consequence-text").textContent = what;
+  dialog.returnValue = "";
+  dialog.showModal();
+  byId("consequence-leave").focus();
+  return new Promise((resolve) => { dialog.addEventListener("close", () => resolve(dialog.returnValue === "off"), { once: true }); });
+}
 
 // ---- glareshield ----
 
@@ -48,6 +77,21 @@ function drawModes(gpu, model) {
     ["Link", demo ? "Demo" : linked ? "Live" : "Lost", demo ? "chosen" : linked ? "" : "act"],
   ];
   byId("fma").replaceChildren(...modes.map(([name, text, tone]) => el("div", "", el("dt", "", name), el("dd", tone, text))));
+}
+
+/** The instruments in words: what a phone shows instead of the gauges. */
+function drawFacts(gpu, model) {
+  const host = value("host");
+  const gib = (mib) => (mib / 1024).toFixed(0);
+  const facts = [
+    ["Language model", model ? `${model.slots_busy} of ${model.slots_total} places taken${model.waiting ? `, ${model.waiting} waiting` : ""}` : gpu && gpu.mode !== "code" ? "off, the GPU is lent" : "unknown"],
+    ["Graphics card", gpu ? `${gpu.temperature_c} °C, ${gpu.utilization_percent}% busy` : "unknown"],
+    ["Its memory", gpu ? `${gib(gpu.memory_used_mib)} of ${gib(gpu.memory_total_mib)} GiB` : "unknown"],
+    ["Memory", host ? `${gib(host.memory_used_mib)} of ${gib(host.memory_total_mib)} GiB` : "unknown"],
+    ["Disk", host ? `${host.disk_free_gib.toFixed(0)} GiB free` : "unknown"],
+    ["Load", host ? `${host.load_1m.toFixed(1)} on ${host.cores} cores` : "unknown"],
+  ];
+  byId("facts").replaceChildren(...facts.map(([name, text]) => el("div", "", el("dt", "", name), el("dd", text === "unknown" ? "act" : "", text))));
 }
 
 function drawAlerts() {
@@ -107,13 +151,21 @@ function drawOverhead() {
   byId("switches").replaceChildren(...(services ? services.map(switchBay) : [el("p", "", linked ? `Switches unavailable: ${state.services?.why ?? "no data"}` : "Switches unavailable: no link")]));
 }
 
+async function change(service, on) {
+  const path = `api/services/${encodeURIComponent(service.id)}`;
+  try { return await send(path, { on, confirmed: service.guarded }); } catch (error) {
+    if (error.needs !== "understood") throw error;
+    return (await understands(error.message)) ? send(path, { on, confirmed: service.guarded, understood: true }) : {};
+  }
+}
+
 async function flip(service, on, toggle) {
   toggle.classList.remove("lifted");
   switching.add(service.id);
   toggle.setAttribute("aria-checked", String(on));
   try {
     if (demo) service.state = on ? "on" : "off";
-    else Object.assign(service, await send(`/api/services/${encodeURIComponent(service.id)}`, { on, confirmed: service.guarded }));
+    else Object.assign(service, await change(service, on));
   } catch (error) {
     note(`${service.title}: ${error.message}`, true);
   }
@@ -140,7 +192,7 @@ function drawPage() {
 
 async function loadTrends() {
   if (demo) { histories = Object.fromEntries(TRENDS.map(({ metric }, i) => [metric, demoHistory(i)])); return; }
-  const answers = await Promise.allSettled(TRENDS.map(({ metric }) => getJson(`/api/history?metric=${metric}&minutes=180`)));
+  const answers = await Promise.allSettled(TRENDS.map(({ metric }) => getJson(`api/history?metric=${metric}&minutes=180`)));
   answers.forEach((answer, i) => { if (answer.status === "fulfilled") histories[TRENDS[i].metric] = answer.value.points; });
 }
 
@@ -173,7 +225,7 @@ byId("idea-form").addEventListener("submit", async (event) => {
   const text = box.value.trim();
   if (!text) { note("Nothing to save yet", true); return; }
   try {
-    const idea = demo ? { id: "demo", text, at: new Date().toISOString(), status: "open" } : await send("/api/ideas", { text });
+    const idea = demo ? { id: "demo", text, at: new Date().toISOString(), status: "open" } : await send("api/ideas", { text });
     box.value = "";
     savedIdea(idea);
   } catch (error) {
@@ -200,6 +252,7 @@ function drawAll() {
   engine.setTokens(model ? model.output_tokens_today : null, claude ? claude.output_tokens_today : null);
   byId("pfd-text").textContent = gpu ? `GPU load ${gpu.utilization_percent} percent, memory ${(gpu.memory_used_mib / 1024).toFixed(1)} of ${(gpu.memory_total_mib / 1024).toFixed(0)} GiB, ${model?.output_tokens_per_second?.toFixed(0) ?? "unknown"} tokens per second` : "GPU data unavailable";
   byId("engine-text").textContent = gpu ? `GPU ${gpu.temperature_c} degrees, ${gpu.power_watts.toFixed(0)} watts` : "GPU data unavailable";
+  drawFacts(gpu, model);
   drawModes(gpu, model); drawAlerts(); drawClock(); drawOverhead(); drawIdeas(); drawPage();
 }
 
@@ -216,7 +269,7 @@ function stirSample() {
 async function refresh() {
   try {
     if (demo) { if (!state.now) state = await getJson("sample-state.json"); stirSample(); }
-    else state = await getJson("/api/state");
+    else state = await getJson("api/state");
     linked = true;
   } catch (error) { linked = false; console.warn("No state:", error.message); }
   drawAll();
@@ -244,3 +297,6 @@ setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS);
 setInterval(() => { if (page === "trend" && !document.hidden) loadTrends(); }, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 refresh();
+
+// on the address of the Captain this is his panel, and there is a way back
+byId("home").hidden = !location.pathname.startsWith("/panel");

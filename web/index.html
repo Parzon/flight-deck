@@ -18,6 +18,7 @@
       <button class="master" id="master-caution" type="button">Master<br>caut</button>
     </div>
     <dl class="fma" id="fma" aria-label="Modes"></dl>
+    <a id="home" class="key" href="/" hidden>Captain</a>
     <div class="chrono" aria-label="Clock">
       <time id="clock-local">--:--:--</time>
       <span id="clock-utc">--:-- UTC</span>
@@ -32,8 +33,9 @@
     </section>
 
     <section class="unit engine-unit" aria-labelledby="engine-name">
-      <h2 id="engine-name" class="placard">Engine and alerts</h2>
+      <h2 id="engine-name" class="placard"><span class="on-deck">Engine and alerts</span><span class="on-phone">How it is</span></h2>
       <div class="screen">
+        <dl id="facts" class="facts"></dl>
         <svg id="engine" viewBox="0 0 480 310" role="img" aria-labelledby="engine-name engine-text"></svg>
         <ul id="alerts" class="messages" aria-live="polite"></ul>
       </div>
@@ -41,7 +43,7 @@
     </section>
 
     <section class="unit mfd-unit" aria-labelledby="mfd-name">
-      <h2 id="mfd-name" class="placard">Multi-function</h2>
+      <h2 id="mfd-name" class="placard"><span class="on-deck">Multi-function</span><span class="on-phone">What runs</span></h2>
       <div class="softkeys" role="tablist" aria-label="Pages">
         <button role="tab" id="tab-plan" aria-controls="page" type="button">Plan</button>
         <button role="tab" id="tab-brief" aria-controls="page" type="button">Brief</button>
@@ -53,12 +55,12 @@
     </section>
 
     <section class="unit overhead-unit" aria-labelledby="overhead-name">
-      <h2 id="overhead-name" class="placard">Overhead</h2>
+      <h2 id="overhead-name" class="placard"><span class="on-deck">Overhead</span><span class="on-phone">Switches</span></h2>
       <div id="switches" class="switches"></div>
     </section>
 
     <section class="unit cdu-unit" aria-labelledby="cdu-name">
-      <h2 id="cdu-name" class="placard">Flight computer</h2>
+      <h2 id="cdu-name" class="placard"><span class="on-deck">Flight computer</span><span class="on-phone">Ideas</span></h2>
       <form id="idea-form" class="cdu">
         <div class="screen cdu-screen">
           <p class="cdu-title"><span>Ideas</span><span id="idea-count"></span></p>
@@ -74,6 +76,14 @@
       </form>
     </section>
   </main>
+
+  <dialog id="consequence" class="consequence" aria-labelledby="consequence-text">
+    <form method="dialog">
+      <p id="consequence-text"></p>
+      <button class="key" id="consequence-leave" value="on">Leave it on</button>
+      <button class="key" value="off">Switch off</button>
+    </form>
+  </dialog>
 
   <dialog id="comm" class="comm" aria-labelledby="comm-title">
     <header class="comm-head">

@@ -55,7 +55,7 @@ function fitBox() {
 
 async function drawList() {
   try {
-    const { talks } = await api.get("/api/talks");
+    const { talks } = await api.get("api/talks");
     byId("comm-list").replaceChildren(...talks.map(({ id, title, state, changed_at: at }) => {
       const row = el("button", id === talk?.id ? "chosen" : "", el("span", "", title), el("span", `mark ${state}`, state === "sent" ? "With Claude" : state === "ready" ? ago(at) : "Answering"));
       row.type = "button";
@@ -67,7 +67,7 @@ async function drawList() {
 }
 
 async function load(id) {
-  try { show(await api.get(`/api/talks/${id}`)); failure = ""; } catch (error) { failure = error.message; }
+  try { show(await api.get(`api/talks/${id}`)); failure = ""; } catch (error) { failure = error.message; }
   draw();
   drawList();
 }
@@ -89,7 +89,7 @@ function show(next) {
 async function watch() {
   const id = talk?.id;
   try {
-    const next = await api.get(`/api/talks/${id}`);
+    const next = await api.get(`api/talks/${id}`);
     failure = "";
     if (talk?.id === id) show(next);
   } catch (error) {
@@ -109,7 +109,7 @@ async function say() {
   const text = box.value.trim();
   if (!text || busy()) return false;
   byId("comm-say").disabled = true;                       // a second press must not send it twice
-  const next = await request(talk ? `/api/talks/${talk.id}` : "/api/talks", { text });
+  const next = await request(talk ? `api/talks/${talk.id}` : "api/talks", { text });
   byId("comm-say").disabled = false;
   if (!next) return false;                                // the text stays in the box
   box.value = "";
@@ -121,14 +121,14 @@ async function say() {
 
 async function act(action) {
   if (!talk || busy()) return;
-  const next = await request(`/api/talks/${talk.id}/${action}`, {});
+  const next = await request(`api/talks/${talk.id}/${action}`, {});
   if (next) show(next);
 }
 
 async function sendBrief() {
   const text = byId("brief-text").value.trim();
   if (!talk || !text || busy() || talk.state === "sent") return;
-  const both = await request(`/api/talks/${talk.id}/idea`, { text });
+  const both = await request(`api/talks/${talk.id}/idea`, { text });
   if (!both) return;
   show(both.talk);
   drawList();

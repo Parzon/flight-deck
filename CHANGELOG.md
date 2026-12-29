@@ -3,6 +3,9 @@
 What changed for someone using this. Newest first.
 
 ## Next
+- On a phone the panel is a list: warnings first, the facts in words, switches as rows.
+- Works behind the login at /panel/ as well as alone; asks for Face ID when the login wants it.
+- A switch that could lock you out says what will happen; "Leave it on" is the first answer.
 - Switches that could lock you out say what will happen and ask once more. Set `consequence` in the switchboard.
 - The panel can stand under a path of another address, for example `/panel/` behind a login ([front-door](https://github.com/Parzon/front-door)).
 
