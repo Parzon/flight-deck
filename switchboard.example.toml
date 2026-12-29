@@ -41,6 +41,8 @@ time_zone = "Asia/Kolkata"        # "today" in the panel is the day here; the de
 #   purpose   one line that says what stops when it is off
 #   group     switches with the same group stand together
 #   guarded   true: switching it off needs a second confirmation; the default is false
+#   consequence   for units that could lock you out: this text is shown, and switching off needs one more yes after it.
+#                 Such a switch is always guarded
 
 [[switch]]
 id = "model"
@@ -56,6 +58,7 @@ title = "This panel"
 purpose = "Off ends this page. Only a terminal can bring it back."
 group = "Foundation"
 guarded = true
+consequence = "This page ends now and does not come back by itself, also not after a restart. Only a terminal on the server can switch it on again."
 
 [[switch]]
 id = "night-shift"

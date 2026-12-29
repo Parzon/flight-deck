@@ -8,7 +8,7 @@ import json
 import logging
 import sys
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -65,6 +65,7 @@ class Deck:
     save_idea(text)           as IdeaBox.save, with its errors
     hosts                     from guard.allowed_hosts
     orchestrator              answers the owner; None when there is none
+    consequences              by service id: what the owner loses when it is off, for those that ask a third time
     """
 
     read_state: Callable[[], dict[str, Any]]
@@ -74,6 +75,7 @@ class Deck:
     panel: Path
     hosts: frozenset[str]
     orchestrator: Orchestrator | None = None
+    consequences: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -337,12 +339,14 @@ def _service_answer(
         return error
     if parsed is None or "on" not in parsed or not isinstance(parsed["on"], bool):
         return _error_answer(400, "on must be true or false")
-    confirmed = False
-    if "confirmed" in parsed:
-        if not isinstance(parsed["confirmed"], bool):
-            return _error_answer(400, "confirmed must be true or false")
-        confirmed = parsed["confirmed"]
+    for key in ("confirmed", "understood"):
+        if not isinstance(parsed.get(key, False), bool):
+            return _error_answer(400, f"{key} must be true or false")
+    confirmed = parsed.get("confirmed", False)
     service_id = unquote(path[len("/api/services/") :])
+    consequence = deck.consequences.get(service_id)
+    if consequence and confirmed and not parsed["on"] and not parsed.get("understood", False):
+        return _json_answer(409, {"error": consequence, "needs": "understood"})
     return _switch_answer(deck, service_id, parsed["on"], confirmed)
 
 

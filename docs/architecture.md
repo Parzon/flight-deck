@@ -147,7 +147,7 @@ stateDiagram-v2
   off --> starting: on
   starting --> on: active
   starting --> failed: exit
-  on --> off: off (guarded ones need a second confirmation)
+  on --> off: off (guarded ones need a second confirmation, those with a consequence a third)
   failed --> starting: on
 ```
 "On" is `systemctl --user enable --now`, "off" is `disable --now`, so a switch keeps its position across a reboot.
