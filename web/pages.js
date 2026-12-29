@@ -1,4 +1,4 @@
-// The four pages of the multi-function display. All text from outside is set as text, never as HTML.
+// The five pages of the multi-function display. All text from outside is set as text, never as HTML.
 
 /** Create an element: el("p", "class", "text" or children...). */
 export function el(tag, className = "", ...children) {
@@ -53,6 +53,23 @@ export function fleetPage(state) {
   const head = el("tr", "", ...["", "Project", "Verdict"].map((t) => el("th", "", t)), ...["Can do", "Useful", "Cool", "GPU"].map((t) => el("th", "num", t)));
   const running = state.projects.value.filter((p) => p.status === "running" || p.status === "started").length;
   return [heading("Projects", `${running} under way of ${state.projects.value.length}`), el("table", "fleet", el("thead", "", head), el("tbody", "", ...state.projects.value.map(row)))];
+}
+
+const MARKS = { running: ["●", "running"], ok: ["✓", "finished"], failed: ["✕", "failed"], interrupted: ["!", "cut off"] };
+
+/** What last happened on the server, newest first. */
+export function logPage(state) {
+  if (!state.log) return [heading("Log"), el("p", "empty", "No recorder is set up. Name one in the switchboard.")];
+  if (!state.log.ok) return unavailable("Log", state.log);
+  const entries = state.log.value;
+  if (!entries.length) return [heading("Log"), el("p", "empty", "Nothing has run yet.")];
+  const running = entries.filter((entry) => entry.state === "running").length;
+  return [heading("Log", `${running} running`), ...entries.map((entry) => {
+    const [mark, word] = MARKS[entry.state] ?? ["?", entry.state];
+    const sign = el("span", "", mark);
+    sign.setAttribute("aria-label", word);
+    return el("div", `entry ${entry.state}`, sign, el("span", "what", `${entry.name}: ${entry.title}`), el("span", "when", ago(entry.ended_at ?? entry.started_at)), entry.summary ? el("span", "why", entry.summary) : null);
+  })];
 }
 
 export const TRENDS = [

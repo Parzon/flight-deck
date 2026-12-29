@@ -1,6 +1,8 @@
 // Flight Deck: fetch the state every two seconds, hand it to the instruments, send switches and ideas back.
 import { EngineDisplay, PrimaryDisplay } from "./instruments.js";
-import { ago, briefPage, el, fleetPage, planPage, TRENDS, trendPage } from "./pages.js";
+import { openComm, setMachine, setUpComm } from "./comm.js";
+import { demoTalks } from "./demo-talks.js";
+import { ago, briefPage, el, fleetPage, logPage, planPage, TRENDS, trendPage } from "./pages.js";
 
 const POLL_MS = 2000;
 const TOO_OLD_MS = 45000;           // a reading older than this is treated as failed
@@ -123,7 +125,7 @@ async function flip(service, on, toggle) {
 // ---- multi-function display ----
 
 function drawPage() {
-  const pages = { plan: planPage, brief: briefPage, fleet: fleetPage, trend: () => trendPage(histories) };
+  const pages = { plan: planPage, brief: briefPage, fleet: fleetPage, log: logPage, trend: () => trendPage(histories) };
   const screen = byId("page");
   const scroll = screen.scrollTop;
   screen.replaceChildren(...pages[page](linked ? state : {}));
@@ -158,6 +160,13 @@ function drawIdeas() {
   byId("idea-list").replaceChildren(...(ideas?.latest ?? []).map((idea) => el("li", "", el("span", "", idea.text), el("span", "", idea.status === "open" ? ago(idea.at) : idea.status))));
 }
 
+function savedIdea(idea) {
+  const ideas = value("ideas");
+  if (ideas && !ideas.latest.some(({ id }) => id === idea.id)) { ideas.latest = [idea, ...ideas.latest].slice(0, 5); ideas.open += 1; }
+  note("Idea saved for Claude Code");
+  drawIdeas();
+}
+
 byId("idea-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const box = byId("idea-text");
@@ -165,16 +174,17 @@ byId("idea-form").addEventListener("submit", async (event) => {
   if (!text) { note("Nothing to save yet", true); return; }
   try {
     const idea = demo ? { id: "demo", text, at: new Date().toISOString(), status: "open" } : await send("/api/ideas", { text });
-    const ideas = value("ideas");
-    if (ideas && !ideas.latest.some(({ id }) => id === idea.id)) { ideas.latest = [idea, ...ideas.latest].slice(0, 5); ideas.open += 1; }
     box.value = "";
-    note("Idea saved");
-    drawIdeas();
+    savedIdea(idea);
   } catch (error) {
     note(`Not saved: ${error.message}`, true);          // the text stays in the box
   }
 });
-byId("idea-form").addEventListener("reset", () => note(""));
+byId("idea-talk").addEventListener("click", async () => {
+  const text = byId("idea-text").value.trim();
+  if (await openComm({ text })) { byId("idea-text").value = ""; note(""); }
+});
+setUpComm(demo ? demoTalks(savedIdea) : { get: getJson, send, onSent: savedIdea });
 byId("idea-text").addEventListener("keydown", (event) => {
   if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) byId("idea-form").requestSubmit();
 });
@@ -184,6 +194,7 @@ byId("idea-text").addEventListener("keydown", (event) => {
 function drawAll() {
   const gpu = value("gpu"); const model = value("model"); const host = value("host"); const claude = value("claude");
   primary.setGpu(gpu);
+  setMachine(gpu, model);
   primary.setSpeed(model ? model.output_tokens_per_second : null);
   engine.setGpu(gpu); engine.setHost(host); engine.setModel(model);
   engine.setTokens(model ? model.output_tokens_today : null, claude ? claude.output_tokens_today : null);

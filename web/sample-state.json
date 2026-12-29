@@ -1,350 +1,388 @@
 {
- "now": "2026-12-29T00:30:00Z",
- "version": "0.1.0",
- "host": {
-  "ok": true,
-  "at": "2026-12-29T00:30:00Z",
-  "value": {
-   "uptime_seconds": 23400,
-   "load_1m": 5.4,
-   "cores": 24,
-   "memory_used_mib": 23500,
-   "memory_total_mib": 62900,
-   "disk_free_gib": 612,
-   "disk_total_gib": 1800
-  }
- },
- "gpu": {
-  "ok": true,
-  "at": "2026-12-29T00:30:00Z",
-  "value": {
-   "name": "RTX 6000 Ada",
-   "memory_used_mib": 40376,
-   "memory_total_mib": 49140,
-   "utilization_percent": 82,
-   "temperature_c": 78,
-   "power_watts": 268,
-   "power_limit_watts": 300,
-   "mode": "code",
-   "holders": [
-    {
-     "name": "language model",
-     "memory_mib": 27884
-    },
-    {
-     "name": "python",
-     "memory_mib": 11958
+  "now": "2026-12-29T00:30:00Z",
+  "version": "0.1.0",
+  "host": {
+    "ok": true,
+    "at": "2026-12-29T00:30:00Z",
+    "value": {
+      "uptime_seconds": 23400,
+      "load_1m": 5.4,
+      "cores": 24,
+      "memory_used_mib": 23500,
+      "memory_total_mib": 62900,
+      "disk_free_gib": 612,
+      "disk_total_gib": 1800
     }
-   ]
-  }
- },
- "model": {
-  "ok": true,
-  "at": "2026-12-29T00:30:00Z",
-  "value": {
-   "id": "glimmer",
-   "profile": "glimmer",
-   "profiles": [
-    "glimmer",
-    "qwen4",
-    "nemochonk"
-   ],
-   "slots_busy": 1,
-   "slots_total": 3,
-   "waiting": 0,
-   "output_tokens_per_second": 38.6,
-   "prompt_tokens_per_second": 1840,
-   "output_tokens_today": 182400,
-   "prompt_tokens_today": 2410300
-  }
- },
- "claude": {
-  "ok": true,
-  "at": "2026-12-29T00:30:00Z",
-  "value": {
-   "output_tokens_today": 96400,
-   "input_tokens_today": 5200,
-   "cache_read_tokens_today": 18400300,
-   "active_sessions": 2
-  }
- },
- "queues": {
-  "ok": true,
-  "at": "2026-12-29T00:30:00Z",
-  "value": [
-   {
-    "name": "deck-backend",
-    "done": 6,
-    "total": 14,
-    "stopped": false,
-    "running": {
-     "task": "F7",
-     "title": "show today's briefing items",
-     "attempt": 1,
-     "since": "2026-12-29T00:22:00Z"
-    },
-    "blocked": [],
-    "last_event_at": "2026-12-29T00:30:00Z"
-   },
-   {
-    "name": "briefing-phase2",
-    "done": 7,
-    "total": 9,
-    "stopped": true,
-    "running": null,
-    "blocked": [
-     "E8"
-    ],
-    "last_event_at": "2026-12-29T00:30:00Z"
-   },
-   {
-    "name": "tutor-gate",
-    "done": 0,
-    "total": 5,
-    "stopped": false,
-    "running": null,
-    "blocked": [],
-    "last_event_at": "2026-12-29T00:30:00Z"
-   },
-   {
-    "name": "briefing-phase1",
-    "done": 14,
-    "total": 14,
-    "stopped": false,
-    "running": null,
-    "blocked": [],
-    "last_event_at": "2026-12-29T00:30:00Z"
-   }
-  ]
- },
- "services": {
-  "ok": true,
-  "at": "2026-12-29T00:30:00Z",
-  "value": [
-   {
-    "id": "model",
-    "title": "Language model",
-    "purpose": "Answers every agent and tool",
-    "group": "core",
-    "state": "on",
-    "guarded": true,
-    "since": "2026-12-29T00:30:00Z"
-   },
-   {
-    "id": "queue",
-    "title": "Night queue",
-    "purpose": "Builds tasks, one at a time",
-    "group": "agents",
-    "state": "on",
-    "guarded": false,
-    "since": "2026-12-29T00:30:00Z",
-    "next_run_at": null
-   },
-   {
-    "id": "briefing",
-    "title": "Briefing",
-    "purpose": "Collects news at 07:00",
-    "group": "agents",
-    "state": "on",
-    "guarded": false,
-    "since": "2026-12-29T00:30:00Z",
-    "next_run_at": "2026-12-29T01:30:00Z"
-   },
-   {
-    "id": "tutor",
-    "title": "Tutor",
-    "purpose": "Evening practice",
-    "group": "agents",
-    "state": "off",
-    "guarded": false,
-    "since": "2026-12-29T00:30:00Z"
-   },
-   {
-    "id": "eyes",
-    "title": "House eyes",
-    "purpose": "Camera events",
-    "group": "home",
-    "state": "failed",
-    "guarded": false,
-    "since": "2026-12-29T00:30:00Z"
-   },
-   {
-    "id": "backup",
-    "title": "Backup",
-    "purpose": "Copies all work at 03:30",
-    "group": "core",
-    "state": "on",
-    "guarded": true,
-    "since": "2026-12-29T00:30:00Z",
-    "next_run_at": "2026-12-28T22:00:00Z"
-   }
-  ]
- },
- "news": {
-  "ok": true,
-  "at": "2026-12-29T00:30:00Z",
-  "value": {
-   "date": "2026-12-29",
-   "items": [
-    {
-     "title": "Example paper: small models as reliable workers",
-     "url": "https://example.org/1",
-     "source": "arXiv",
-     "summary": "Sample item. Real ones come from The Briefing.",
-     "score": 0.91
-    },
-    {
-     "title": "Example release: a faster local inference build",
-     "url": "https://example.org/2",
-     "source": "GitHub",
-     "summary": "Sample item with a second sentence to show the layout.",
-     "score": 0.84
-    },
-    {
-     "title": "Example discussion: tests as contracts for agents",
-     "url": "https://example.org/3",
-     "source": "Hacker News",
-     "summary": "Sample item.",
-     "score": 0.77
+  },
+  "gpu": {
+    "ok": true,
+    "at": "2026-12-29T00:30:00Z",
+    "value": {
+      "name": "RTX 6000 Ada",
+      "memory_used_mib": 40376,
+      "memory_total_mib": 49140,
+      "utilization_percent": 82,
+      "temperature_c": 78,
+      "power_watts": 268,
+      "power_limit_watts": 300,
+      "mode": "code",
+      "holders": [
+        {
+          "name": "language model",
+          "memory_mib": 27884
+        },
+        {
+          "name": "python",
+          "memory_mib": 11958
+        }
+      ]
     }
-   ]
-  }
- },
- "projects": {
-  "ok": true,
-  "at": "2026-12-29T00:30:00Z",
-  "value": [
-   {
-    "id": 1,
-    "title": "Night Shift",
-    "status": "running",
-    "verdict": "build",
-    "feasibility": 5,
-    "daily_use": 5,
-    "cool": 3,
-    "gpu_use": 5
-   },
-   {
-    "id": 2,
-    "title": "Jarvis",
-    "status": "not-started",
-    "verdict": "build",
-    "feasibility": 4,
-    "daily_use": 4,
-    "cool": 5,
-    "gpu_use": 2
-   },
-   {
-    "id": 3,
-    "title": "The Briefing",
-    "status": "started",
-    "verdict": "build",
-    "feasibility": 5,
-    "daily_use": 4,
-    "cool": 3,
-    "gpu_use": 2
-   },
-   {
-    "id": 4,
-    "title": "House Eyes",
-    "status": "not-started",
-    "verdict": "small-version",
-    "feasibility": 4,
-    "daily_use": 4,
-    "cool": 4,
-    "gpu_use": 3
-   },
-   {
-    "id": 6,
-    "title": "Desk Robot",
-    "status": "dropped",
-    "verdict": "dropped",
-    "feasibility": 3,
-    "daily_use": 2,
-    "cool": 4,
-    "gpu_use": 3
-   },
-   {
-    "id": 13,
-    "title": "Mission Control",
-    "status": "started",
-    "verdict": "build",
-    "feasibility": 5,
-    "daily_use": 5,
-    "cool": 5,
-    "gpu_use": 1
-   },
-   {
-    "id": 16,
-    "title": "The Tutor",
-    "status": "not-started",
-    "verdict": "small-version",
-    "feasibility": 4,
-    "daily_use": 3,
-    "cool": 5,
-    "gpu_use": 2
-   },
-   {
-    "id": 21,
-    "title": "Story Channel",
-    "status": "not-started",
-    "verdict": "small-version",
-    "feasibility": 4,
-    "daily_use": 2,
-    "cool": 4,
-    "gpu_use": 5
-   }
-  ]
- },
- "ideas": {
-  "ok": true,
-  "at": "2026-12-29T00:30:00Z",
-  "value": {
-   "open": 3,
-   "latest": [
-    {
-     "id": "a",
-     "text": "A weekly film night picker that knows what we watched",
-     "at": "2026-12-28T21:10:00Z",
-     "status": "open"
-    },
-    {
-     "id": "b",
-     "text": "Turn the balcony camera into a bird diary",
-     "at": "2026-12-28T15:00:00Z",
-     "status": "open"
-    },
-    {
-     "id": "c",
-     "text": "Explain a paper as a two-person radio play",
-     "at": "2026-12-27T09:00:00Z",
-     "status": "taken"
+  },
+  "model": {
+    "ok": true,
+    "at": "2026-12-29T00:30:00Z",
+    "value": {
+      "id": "glimmer",
+      "profile": "glimmer",
+      "profiles": [
+        "glimmer",
+        "qwen4",
+        "nemochonk"
+      ],
+      "slots_busy": 1,
+      "slots_total": 3,
+      "waiting": 0,
+      "output_tokens_per_second": 38.6,
+      "prompt_tokens_per_second": 1840,
+      "output_tokens_today": 182400,
+      "prompt_tokens_today": 2410300
     }
-   ]
+  },
+  "claude": {
+    "ok": true,
+    "at": "2026-12-29T00:30:00Z",
+    "value": {
+      "output_tokens_today": 96400,
+      "input_tokens_today": 5200,
+      "cache_read_tokens_today": 18400300,
+      "active_sessions": 2
+    }
+  },
+  "queues": {
+    "ok": true,
+    "at": "2026-12-29T00:30:00Z",
+    "value": [
+      {
+        "name": "deck-backend",
+        "done": 6,
+        "total": 14,
+        "stopped": false,
+        "running": {
+          "task": "F7",
+          "title": "show today's briefing items",
+          "attempt": 1,
+          "since": "2026-12-29T00:22:00Z"
+        },
+        "blocked": [],
+        "last_event_at": "2026-12-29T00:30:00Z"
+      },
+      {
+        "name": "briefing-phase2",
+        "done": 7,
+        "total": 9,
+        "stopped": true,
+        "running": null,
+        "blocked": [
+          "E8"
+        ],
+        "last_event_at": "2026-12-29T00:30:00Z"
+      },
+      {
+        "name": "tutor-gate",
+        "done": 0,
+        "total": 5,
+        "stopped": false,
+        "running": null,
+        "blocked": [],
+        "last_event_at": "2026-12-29T00:30:00Z"
+      },
+      {
+        "name": "briefing-phase1",
+        "done": 14,
+        "total": 14,
+        "stopped": false,
+        "running": null,
+        "blocked": [],
+        "last_event_at": "2026-12-29T00:30:00Z"
+      }
+    ]
+  },
+  "services": {
+    "ok": true,
+    "at": "2026-12-29T00:30:00Z",
+    "value": [
+      {
+        "id": "model",
+        "title": "Language model",
+        "purpose": "Answers every agent and tool",
+        "group": "core",
+        "state": "on",
+        "guarded": true,
+        "since": "2026-12-29T00:30:00Z"
+      },
+      {
+        "id": "queue",
+        "title": "Night queue",
+        "purpose": "Builds tasks, one at a time",
+        "group": "agents",
+        "state": "on",
+        "guarded": false,
+        "since": "2026-12-29T00:30:00Z",
+        "next_run_at": null
+      },
+      {
+        "id": "briefing",
+        "title": "Briefing",
+        "purpose": "Collects news at 07:00",
+        "group": "agents",
+        "state": "on",
+        "guarded": false,
+        "since": "2026-12-29T00:30:00Z",
+        "next_run_at": "2026-12-29T01:30:00Z"
+      },
+      {
+        "id": "tutor",
+        "title": "Tutor",
+        "purpose": "Evening practice",
+        "group": "agents",
+        "state": "off",
+        "guarded": false,
+        "since": "2026-12-29T00:30:00Z"
+      },
+      {
+        "id": "eyes",
+        "title": "House eyes",
+        "purpose": "Camera events",
+        "group": "home",
+        "state": "failed",
+        "guarded": false,
+        "since": "2026-12-29T00:30:00Z"
+      },
+      {
+        "id": "backup",
+        "title": "Backup",
+        "purpose": "Copies all work at 03:30",
+        "group": "core",
+        "state": "on",
+        "guarded": true,
+        "since": "2026-12-29T00:30:00Z",
+        "next_run_at": "2026-12-28T22:00:00Z"
+      }
+    ]
+  },
+  "news": {
+    "ok": true,
+    "at": "2026-12-29T00:30:00Z",
+    "value": {
+      "date": "2026-12-29",
+      "items": [
+        {
+          "title": "Example paper: small models as reliable workers",
+          "url": "https://example.org/1",
+          "source": "arXiv",
+          "summary": "Sample item. Real ones come from The Briefing.",
+          "score": 0.91
+        },
+        {
+          "title": "Example release: a faster local inference build",
+          "url": "https://example.org/2",
+          "source": "GitHub",
+          "summary": "Sample item with a second sentence to show the layout.",
+          "score": 0.84
+        },
+        {
+          "title": "Example discussion: tests as contracts for agents",
+          "url": "https://example.org/3",
+          "source": "Hacker News",
+          "summary": "Sample item.",
+          "score": 0.77
+        }
+      ]
+    }
+  },
+  "projects": {
+    "ok": true,
+    "at": "2026-12-29T00:30:00Z",
+    "value": [
+      {
+        "id": 1,
+        "title": "Night Shift",
+        "status": "running",
+        "verdict": "build",
+        "feasibility": 5,
+        "daily_use": 5,
+        "cool": 3,
+        "gpu_use": 5
+      },
+      {
+        "id": 2,
+        "title": "Jarvis",
+        "status": "not-started",
+        "verdict": "build",
+        "feasibility": 4,
+        "daily_use": 4,
+        "cool": 5,
+        "gpu_use": 2
+      },
+      {
+        "id": 3,
+        "title": "The Briefing",
+        "status": "started",
+        "verdict": "build",
+        "feasibility": 5,
+        "daily_use": 4,
+        "cool": 3,
+        "gpu_use": 2
+      },
+      {
+        "id": 4,
+        "title": "House Eyes",
+        "status": "not-started",
+        "verdict": "small-version",
+        "feasibility": 4,
+        "daily_use": 4,
+        "cool": 4,
+        "gpu_use": 3
+      },
+      {
+        "id": 6,
+        "title": "Desk Robot",
+        "status": "dropped",
+        "verdict": "dropped",
+        "feasibility": 3,
+        "daily_use": 2,
+        "cool": 4,
+        "gpu_use": 3
+      },
+      {
+        "id": 13,
+        "title": "Mission Control",
+        "status": "started",
+        "verdict": "build",
+        "feasibility": 5,
+        "daily_use": 5,
+        "cool": 5,
+        "gpu_use": 1
+      },
+      {
+        "id": 16,
+        "title": "The Tutor",
+        "status": "not-started",
+        "verdict": "small-version",
+        "feasibility": 4,
+        "daily_use": 3,
+        "cool": 5,
+        "gpu_use": 2
+      },
+      {
+        "id": 21,
+        "title": "Story Channel",
+        "status": "not-started",
+        "verdict": "small-version",
+        "feasibility": 4,
+        "daily_use": 2,
+        "cool": 4,
+        "gpu_use": 5
+      }
+    ]
+  },
+  "ideas": {
+    "ok": true,
+    "at": "2026-12-29T00:30:00Z",
+    "value": {
+      "open": 3,
+      "latest": [
+        {
+          "id": "a",
+          "text": "A weekly film night picker that knows what we watched",
+          "at": "2026-12-28T21:10:00Z",
+          "status": "open"
+        },
+        {
+          "id": "b",
+          "text": "Turn the balcony camera into a bird diary",
+          "at": "2026-12-28T15:00:00Z",
+          "status": "open"
+        },
+        {
+          "id": "c",
+          "text": "Explain a paper as a two-person radio play",
+          "at": "2026-12-27T09:00:00Z",
+          "status": "taken"
+        }
+      ]
+    }
+  },
+  "log": {
+    "ok": true,
+    "at": "2026-12-29T00:30:00Z",
+    "value": [
+      {
+        "name": "deck2",
+        "title": "D4 show the log of the server",
+        "state": "running",
+        "started_at": "2026-12-29T00:30:00Z",
+        "ended_at": null,
+        "summary": ""
+      },
+      {
+        "name": "deck2",
+        "title": "D3 keep talks on disk",
+        "state": "ok",
+        "started_at": "2026-12-29T00:30:00Z",
+        "ended_at": "2026-12-29T00:30:00Z",
+        "summary": ""
+      },
+      {
+        "name": "briefing-run.service",
+        "title": "The Briefing, every morning",
+        "state": "ok",
+        "started_at": "2026-12-29T00:30:00Z",
+        "ended_at": "2026-12-29T00:30:00Z",
+        "summary": ""
+      },
+      {
+        "name": "deck2",
+        "title": "D2 count tokens across restarts",
+        "state": "interrupted",
+        "started_at": "2026-12-29T00:30:00Z",
+        "ended_at": "2026-12-29T00:30:00Z",
+        "summary": "cut off before it ended"
+      }
+    ]
+  },
+  "alerts": {
+    "ok": true,
+    "at": "2026-12-29T00:30:00Z",
+    "value": [
+      {
+        "level": "caution",
+        "code": "service.eyes",
+        "text": "House eyes stopped with an error",
+        "since": "2026-12-29T00:30:00Z"
+      },
+      {
+        "level": "caution",
+        "code": "queue.briefing",
+        "text": "Queue briefing-phase2 needs you",
+        "since": "2026-12-29T00:30:00Z"
+      },
+      {
+        "level": "advisory",
+        "code": "gpu.shared",
+        "text": "GPU shared with another program",
+        "since": "2026-12-29T00:30:00Z"
+      }
+    ]
   }
- },
- "alerts": {
-  "ok": true,
-  "at": "2026-12-29T00:30:00Z",
-  "value": [
-   {
-    "level": "caution",
-    "code": "service.eyes",
-    "text": "House eyes stopped with an error",
-    "since": "2026-12-29T00:30:00Z"
-   },
-   {
-    "level": "caution",
-    "code": "queue.briefing",
-    "text": "Queue briefing-phase2 needs you",
-    "since": "2026-12-29T00:30:00Z"
-   },
-   {
-    "level": "advisory",
-    "code": "gpu.shared",
-    "text": "GPU shared with another program",
-    "since": "2026-12-29T00:30:00Z"
-   }
-  ]
- }
 }

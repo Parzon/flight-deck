@@ -8,6 +8,7 @@
   <title>Flight Deck</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="deck.css">
+  <link rel="stylesheet" href="comm.css">
   <script type="module" src="deck.js"></script>
 </head>
 <body>
@@ -46,6 +47,7 @@
         <button role="tab" id="tab-brief" aria-controls="page" type="button">Brief</button>
         <button role="tab" id="tab-trend" aria-controls="page" type="button">Trend</button>
         <button role="tab" id="tab-fleet" aria-controls="page" type="button">Fleet</button>
+        <button role="tab" id="tab-log" aria-controls="page" type="button">Log</button>
       </div>
       <div class="screen page" id="page" role="tabpanel" tabindex="0"></div>
     </section>
@@ -62,15 +64,55 @@
           <p class="cdu-title"><span>Ideas</span><span id="idea-count"></span></p>
           <ol id="idea-list"></ol>
           <label for="idea-text" class="sr">New idea</label>
-          <textarea id="idea-text" rows="2" maxlength="4000" placeholder="Type an idea. Claude Code picks it up next session."></textarea>
+          <textarea id="idea-text" rows="2" maxlength="4000" placeholder="Type an idea"></textarea>
         </div>
         <div class="cdu-keys">
           <p id="idea-note" role="status"></p>
-          <button class="key" type="reset">Clear</button>
-          <button class="key exec" type="submit">Exec</button>
+          <button class="key" type="submit" id="idea-save" title="Goes to Claude Code as it is">Save as is</button>
+          <button class="key exec" type="button" id="idea-talk">Talk it through</button>
         </div>
       </form>
     </section>
   </main>
+
+  <dialog id="comm" class="comm" aria-labelledby="comm-title">
+    <header class="comm-head">
+      <h2 id="comm-title">New idea</h2>
+      <button class="key" type="button" id="comm-new">New talk</button>
+      <button class="key" type="button" id="comm-close">Close</button>
+    </header>
+    <section class="comm-core" aria-label="Orchestrator">
+      <canvas id="core" aria-hidden="true"></canvas>
+      <p id="core-state" role="status">Ready</p>
+      <h3>Talks</h3>
+      <ul id="comm-list"></ul>
+      <p id="comm-list-empty" class="quiet" hidden>Your talks are kept here.</p>
+    </section>
+    <section class="comm-main" aria-label="Talk">
+      <div id="comm-empty" class="comm-empty">
+        <p>Say it roughly.</p>
+        <p class="quiet">Your own model asks what matters, and tells you when one of your projects does it already.</p>
+      </div>
+      <ol id="comm-talk"></ol>
+      <form id="comm-form">
+        <label for="comm-text" class="sr">Your message</label>
+        <textarea id="comm-text" rows="1" maxlength="4000" enterkeyhint="send"></textarea>
+        <button class="key" type="submit" id="comm-say">Send</button>
+      </form>
+    </section>
+    <section class="comm-brief" aria-label="Brief for Claude Code">
+      <form id="brief-form">
+        <h3>Brief for Claude Code</h3>
+        <p id="brief-empty" class="quiet">When the idea is clear, have it written down. Claude Code gets only this text, and only when you send it.</p>
+        <label for="brief-text" class="sr">Brief</label>
+        <textarea id="brief-text" maxlength="3900" hidden></textarea>
+        <p id="brief-state" role="status"></p>
+        <div class="brief-keys">
+          <button class="key" type="button" id="brief-write">Write the brief</button>
+          <button class="key go" type="submit" id="brief-send">Send to Claude Code</button>
+        </div>
+      </form>
+    </section>
+  </dialog>
 </body>
 </html>
